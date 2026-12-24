@@ -134,12 +134,6 @@ sudo passwd root
 id
 ```
 
-::: tip 115 實驗室輸入小插曲（非關卡內容）
-本實驗室用 VNC 自動化輸入時，`@` 字元曾被打成 `2`，導致第一次寫入的密碼少 `@`；後來在終端機以 `echo -e '...\x40...' | sudo chpasswd` 重設 `labadmin` 與 `root` 為正確的 `Skills@2026`，並用 `su`／登入畫面實測成功。真人用鍵盤輸入不會遇到此問題，本指南步驟仍寫正確密碼 `Skills@2026`。
-
-2026-12-24 重建 Fedora-01 時，Initial Setup 以自動化輸入設定 `labadmin`／`Skills@2026` 後，登入與 `sudo` 都不被接受（兩次欄位位數相同且 Next 可通過，原因未定，屬實驗室自動化異常）。本實驗室以 GRUB 開機選單按 `e`，在 `linux` 開頭行尾加 `init=/bin/bash` 後 Ctrl-X 開機，執行 `mount -o remount,rw /`、`passwd labadmin`、`passwd root` 重設為 `Skills@2026`，再 `touch /.autorelabel`、`exec /sbin/init` 重開機，之後 `labadmin` 與 `root` 都能用 `Skills@2026` 登入。真人實體鍵盤輸入不會遇到此密碼失效；此段只是實驗室自動化救援紀錄（lab-only）。
-:::
-
 ## 2. 網路設定：介面名稱 `Eth0`、IP `139.223.1.100/24`
 
 ::: warning 題目指定網路介面名稱為 `Eth0`
@@ -336,8 +330,8 @@ getent hosts www.tyai.com.tw
 115 也用 `curl -k -I --max-time 10 https://www.tyai.com.tw/` 看到 `HTTP/2 200`（`-k` 略過尚未信任的憑證）；不加 `-k` 時要等第 4.8 節匯入根 CA 後才會通過。
 :::
 
-::: warning 下列第 4–6 節尚未在 115 重做
-RD01–RD100 帳號建立（第 3 節）已在 2026-12-24 以重建的新 VDI 完整重測成功（含 `su - RD50` 登入）。HTTPS `internal.tyai.com.tw` 站台、根 CA 匯入與 GNOME 遠端桌面等步驟（第 4–6 節）仍是 114 年的實測內容與指令，**115 本輪尚未重建／未實測**，之後的章節會回來重做並更新截圖。第 1–3 節的主機名稱、root 密碼、Eth0、IPv4、DNS、Firefox、安裝與 RD 帳號已在 115 實測。
+::: warning 第 4–6 節的 115 實測狀態
+RD01–RD100 帳號建立（第 3 節）已在 2026-12-24 以重建的真 VDI 完整重測成功（含 `su - RD50` 登入）。第 4 節 `internal.tyai.com.tw`：115 已完成 certsrv 網頁下載 CA、申請含 SAN 的憑證、放置憑證與私鑰、建立 `/var/www/linux`、`htpasswd`、Apache 設定與防火牆；**Firefox 根 CA 匯入、站台 403／憑證檢視器截圖與 Host-01／WK-01 最終驗證尚未完成（VM125 宿主存檔延遲造成凍結，見第 7 節）**。第 5 節遠端桌面與第 6 節服務開機檢查仍沿用 114 年內容，尚未在 115 重做。
 :::
 
 ## 3. 建立 RD01–RD100（群組 RDGroup、shell /bin/bash）
@@ -454,7 +448,7 @@ RD50
 
 ## 4. HTTPS 站台 `internal.tyai.com.tw`
 
-> **115 狀態：未重做。** 115 尚未離線安裝 httpd、向 Host-01 CA 申請 internal 憑證、建立 `/var/www/linux` 站台或設定 `update-ca-trust`；以下沿用 114 實測步驟。
+> **115 狀態：2026-12-24 完成本節主要設定與驗證。** 已在 Fedora-01 離線安裝 httpd／mod_ssl、用 certsrv 網頁取得 TYAI-Root-CA 簽發的 `internal.tyai.com.tw` 憑證、建立 `/var/www/linux` 站台、Basic Auth 與 `Require ip 172.16.1.220`。Fedora-01 與 Host-01 實測皆回 **HTTP 403**（來源 IP 不是 WK-01 的 172.16.1.220），憑證 Issuer 為 `TYAI-Root-CA`、SAN 為 `DNS:internal.tyai.com.tw`，Firefox 與 Edge 開啟站台都沒有憑證警告。WK-01 的 200／401 檢查因 WK-01 尚未建立，維持 **未實測**。
 
 ### 4.1 離線安裝套件
 
@@ -499,104 +493,53 @@ sudo tee /var/www/linux/index.html > /dev/null <<'EOF'
 EOF
 ```
 
-### 4.3 向 Host-01 的 CA 申請憑證
+### 4.3 向 Host-01 的 CA 申請憑證（115 實測：certsrv 網頁註冊）
 
-目標：Fedora-01 自己產生私鑰與 CSR（私鑰不離開 Fedora），把 CSR 交給 Host-01 的企業根 CA 簽發，帶回簽好的憑證與根 CA。
+115 改用 Host-01 的 `http://172.16.1.254/certsrv` 網頁註冊，在 Firefox 完成 CA 下載與憑證申請（原本 114 年的 `C:\certs` 共用資料夾＋`certreq` 方式收在下方 details）。私鑰與 CSR 仍在 Fedora-01 用 `openssl` 產生，私鑰不離開 Fedora。
 
-#### 在 Host-01 建立共用資料夾 `C:\certs`
-
-```powershell
-New-Item -ItemType Directory -Path C:\certs -Force
+1. 在 Fedora-01 產生私鑰與 CSR（SAN 只要 `internal.tyai.com.tw`）：
+```bash
+sudo openssl req -new -newkey rsa:2048 -nodes -keyout /etc/pki/tls/private/internal.key -out /tmp/internal.csr -subj "/C=TW/O=TYAI/CN=internal.tyai.com.tw" -addext "subjectAltName=DNS:internal.tyai.com.tw"
 ```
 
-先把 Fedora-01 關機，再把 `C:\certs` 掛成 VirtualBox 共用資料夾（114 年實測這片 Fedora 43 已內建 `virtualbox-guest-additions`，`vboxsf` 可用；若你的光碟沒有則改用 [離線章](/guide/linux-rpm-offline) 的方式或 USB）：
+2. 在 Fedora-01 的 Firefox 開 `http://172.16.1.254/certsrv`。**115 實測 Host-01 的 certsrv 會跳出瀏覽器登入視窗（不是匿名）**：輸入 `Administrator`／`Skills@2026`，Firefox 詢問是否儲存密碼時按 **Not now**。
 
-```powershell
-& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" sharedfolder add "Fedora-01" --name certs --hostpath "C:\certs"
-```
+3. 下載 CA 憑證：首頁點「下載 CA 憑證、憑證鏈結或 CRL」→ CA 憑證選「目前 [TYAI-Root-CA]」→ 編碼方法點 **Base 64** → 點「下載 CA 憑證」→ Firefox 下載 `certnew.cer`（115 在 `~/Downloads/certnew.cer`）。
 
-開機後在 Fedora 建立掛載點並掛載（可寫）：
+![115 certsrv 下載 CA 憑證頁：CA 選目前 [TYAI-Root-CA]、編碼選 Base 64](/img/linux-25-certsrv-ca.png)
+
+4. 把 CSR 貼進 certsrv：**115 實測注意檔案開啟方式**。在「檔案」（Files）按 Ctrl+L 輸入 `/tmp/internal.csr` 再按 Enter，只會選取該檔案；再按 Enter 會用預設的憑證要求匯入器開啟（顯示 internal.tyai.com.tw 的 Certificate request 與 Import 視窗，**不是**文字編輯器），按 Close 關閉。要取得 CSR 文字：在「檔案」選取 `internal.csr` → 按右鍵（或 Shift+F10）→「Open With…」→ 選「Text Editor」→「Open」（繁中介面約為「以其他應用程式開啟…」→「文字編輯器」）。在 Text Editor 按 Ctrl+A 全選、Ctrl+C 複製（要含 `-----BEGIN CERTIFICATE REQUEST-----` 與 `-----END CERTIFICATE REQUEST-----` 兩行）；115 實測可成功貼到新文件，剪貼簿內容完整。回 Firefox 的 certsrv 首頁點「要求憑證」→「進階憑證要求」→ 在「Base-64 編碼的憑證要求」欄位按 Ctrl+V 貼上 CSR →「憑證範本」下拉選 **Web 伺服器**（115 預設是「系統管理員」）→ 捲到底按「提交」。
+
+![115 在「檔案」選取 internal.csr 後按 Enter，預設開啟的是憑證要求匯入視窗，不是文字編輯器](/img/linux-39-files-default-open.png)
+
+![115 改用右鍵 Open With… → Text Editor 開啟 /tmp/internal.csr，內容含 BEGIN/END CERTIFICATE REQUEST 兩行](/img/linux-40-text-editor-csr.png)
+
+![115 在 Text Editor 按 Ctrl+A、Ctrl+C 後貼到新文件，CSR 文字完整（確認剪貼簿可用）](/img/linux-41-csr-copy-paste.png)
+
+![115 進階憑證要求：貼上 CSR、憑證範本選 Web 伺服器](/img/linux-27-certsrv-request.png)
+
+5. **115 實測的坑**：第一次送出後 Firefox 顯示 `http://172.16.1.254/certsrv/certfnsh.asp` 連線逾時；按 Try Again 後 Firefox 跳出「Resend」確認，按 **Resend** 重送才出現「憑證已發出」。若第一次其實已簽發，可能產生重複要求，之後可按首頁「檢視擱置的憑證要求狀態」確認。
+
+6. 發證頁「憑證已發出」選 **Base 64 編碼** → 點「下載憑證」→ Firefox 下載 `certnew(1).cer`（因先前的 CA 下載檔已叫 `certnew.cer`）。
+
+![115 certsrv 憑證已發出頁（Base 64 編碼）](/img/linux-26-certsrv-issued.png)
+
+7. 回 Fedora-01 放入正式路徑並信任系統 CA（115 下載的兩個 `.cer` 都是 Base 64/PEM 文字）：
 
 ```bash
-sudo mkdir -p /mnt/certs
-```
-
-```bash
-sudo mount -t vboxsf certs /mnt/certs
-```
-
-確認寫入：
-
-```bash
-sudo touch /mnt/certs/test && ls -l /mnt/certs
-```
-
-#### 在 Fedora-01 產生私鑰與 CSR（含 SAN）
-
-```bash
-sudo openssl req -new -newkey rsa:2048 -nodes -keyout /etc/pki/tls/private/internal.key -out /tmp/internal.csr -subj "/C=TW/ST=Kaohsiung/O=TYAI/CN=internal.tyai.com.tw" -addext "subjectAltName=DNS:internal.tyai.com.tw,DNS:Fedora-01.tyai.com.tw"
-```
-
-把 CSR 複製到共用資料夾（供 Host 讀取）：
-
-```bash
-sudo cp /tmp/internal.csr /mnt/certs/internal.csr
-```
-
-確認檔案存在 Host 的 `C:\certs\internal.csr`（Host PowerShell）：
-
-```powershell
-Get-Item C:\certs\internal.csr
-```
-
-#### 在 Host-01 用 CA 簽發並匯出根憑證
-
-```powershell
-certreq -submit -config "Host-01\TYAI-Root-CA" -attrib "CertificateTemplate:WebServer" C:\certs\internal.csr C:\certs\internal.cer
-```
-
-匯出根 CA：
-
-```powershell
-$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*TYAI-Root-CA*" } | Select-Object -First 1
-```
-
-```powershell
-Export-Certificate -Cert $ca -FilePath C:\certs\ca.cer -Force
-```
-
-確認兩個檔都在：
-
-```powershell
-Get-ChildItem C:\certs
-```
-
-#### 回到 Fedora-01 放入正式路徑
-
-```bash
-sudo cp /mnt/certs/internal.cer /etc/pki/tls/certs/internal.crt
+sudo cp /home/labadmin/Downloads/certnew.cer /etc/pki/tls/certs/ca.crt
 ```
 
 ```bash
-sudo cp /mnt/certs/ca.cer /etc/pki/tls/certs/ca.crt
+sudo cp /home/labadmin/Downloads/certnew.cer /etc/pki/ca-trust/source/anchors/tyai-root-ca.crt
 ```
 
-確認是 PEM（顯示 `PEM certificate`）：
-
 ```bash
-sudo file /etc/pki/tls/certs/internal.crt /etc/pki/tls/certs/ca.crt
+sudo update-ca-trust
 ```
 
-若顯示 `data` 才是 DER，需要轉成 PEM（Host 的 `certreq` 輸出與 `Export-Certificate` 通常已是 PEM/Base64；若是 DER 用下面指令轉）：
-
 ```bash
-sudo openssl x509 -inform der -in /etc/pki/tls/certs/internal.crt -out /tmp/internal.pem && sudo mv /tmp/internal.pem /etc/pki/tls/certs/internal.crt
-```
-
-確認憑證資訊（主體、SAN、簽發者）：
-
-```bash
-sudo openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -subject -issuer -ext subjectAltName
+sudo cp '/home/labadmin/Downloads/certnew(1).cer' /etc/pki/tls/certs/internal.crt
 ```
 
 ```bash
@@ -607,13 +550,65 @@ sudo chmod 600 /etc/pki/tls/private/internal.key
 sudo restorecon -Rv /etc/pki/tls
 ```
 
-預期：Subject `CN=internal.tyai.com.tw`、Issuer 含 `TYAI-Root-CA`、SAN 有 `internal.tyai.com.tw`（與 `Fedora-01.tyai.com.tw`）。
+確認是 PEM 與憑證資訊（主體、簽發者、SAN）：
+
+```bash
+sudo file /etc/pki/tls/certs/internal.crt /etc/pki/tls/certs/ca.crt
+```
+
+```bash
+sudo openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -subject -issuer -ext subjectAltName
+```
+
+預期：Issuer 含 `TYAI-Root-CA`、Subject 含 `CN=internal.tyai.com.tw`、SAN 只有 `DNS:internal.tyai.com.tw`（115 實際產生的 CSR 只放這個名稱）。`SSLCertificateFile: file '/etc/pki/tls/certs/internal.crt' does not exist or is empty` 表示這一步的 `cp` 沒成功或檔名錯（115 第一次執行時踩過）。
+
+::: details 114 方式：Host-01 共用資料夾 `C:\certs` ＋ certreq
+先把 Fedora-01 關機，在 Host-01 PowerShell 建立共用資料夾：
+
+```powershell
+New-Item -ItemType Directory -Path C:\certs -Force
+```
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" sharedfolder add "Fedora-01" --name certs --hostpath "C:\certs"
+```
+
+開機後在 Fedora 掛載並把 CSR 複製進去：
+
+```bash
+sudo mkdir -p /mnt/certs
+```
+
+```bash
+sudo mount -t vboxsf certs /mnt/certs
+```
+
+```bash
+sudo cp /tmp/internal.csr /mnt/certs/internal.csr
+```
+
+在 Host-01 用 CA 簽發並匯出：
+
+```powershell
+certreq -submit -config "Host-01\TYAI-Root-CA" -attrib "CertificateTemplate:WebServer" C:\certs\internal.csr C:\certs\internal.cer
+```
+
+```powershell
+$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*TYAI-Root-CA*" } | Select-Object -First 1
+```
+
+```powershell
+Export-Certificate -Cert $ca -FilePath C:\certs\ca.cer -Force
+```
+
+再把 `/mnt/certs/internal.cer`、`/mnt/certs/ca.cer` 複製到正式路徑即可；115 選用上面的 certsrv 網頁方式，這個方式未在 115 重測。
+:::
 
 ::: warning 方式二：自簽憑證僅供除錯
 正式評分要用 Host CA 簽發的憑證（第 6 項要求「檢查網頁憑證資訊正確」）。下列自簽指令只在你還沒有 CA 時暫時除錯用：
 
 ```bash
-sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 -keyout /etc/pki/tls/private/internal.key -out /etc/pki/tls/certs/internal.crt -subj "/C=TW/ST=Kaohsiung/O=TYAI/CN=internal.tyai.com.tw" -addext "subjectAltName=DNS:internal.tyai.com.tw"
+sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 -keyout /etc/pki/tls/private/internal.key -out /etc/pki/tls/certs/internal.crt -subj "/C=TW/O=TYAI/CN=internal.tyai.com.tw" -addext "subjectAltName=DNS:internal.tyai.com.tw"
 ```
 
 自簽時虛擬主機裡的 `SSLCertificateChainFile` 要註解掉。
@@ -634,7 +629,7 @@ sudo cat /etc/httpd/.htpasswd
 ```
 
 ::: tip 為什麼用 `-b`
-`htpasswd -c ... root` 會停下來問兩次密碼，在遠端主控台或慢速環境容易輸入錯位；`-b` 可以一行完成，適合練習與自動化。實體考場也可用互動式輸入，效果相同。
+`htpasswd -c ... root` 不加 `-b` 會停下來問兩次密碼，照提示輸入 `Skills@2026` 兩次也可以；`-b` 只是把密碼寫在同一行。兩種寫法產生的 `.htpasswd` 效果一樣（115 實測輸出 `Adding password for user root`）。
 :::
 
 ### 4.5 虛擬主機設定（驗證＋來源 IP 限制）
@@ -665,7 +660,15 @@ sudo tee /etc/httpd/conf.d/internal.conf > /dev/null <<'EOF'
 EOF
 ```
 
-兩個授權條件務必寫在同一個 `RequireAll` 區塊內；拆成兩個 `<Directory /var/www/linux>` 區塊時，Apache 預設 `AuthMerging` 為 `Off`，後者會覆蓋前者而讓帳密驗證失效（114 年實測）。
+兩個授權條件務必寫在同一個 `RequireAll` 區塊內；拆成兩個 `<Directory /var/www/linux>` 區塊時，Apache 預設 `AuthMerging` 為 `Off`，後者會覆蓋前者而讓帳密驗證失效（114 年實測）。115 另外實際執行 `/var/www/linux` 的 SELinux 標籤設定（預設規則已涵蓋，但寫出來較穩）：
+
+```bash
+sudo semanage fcontext -a -t httpd_sys_content_t '/var/www/linux(/.*)?'
+```
+
+```bash
+sudo restorecon -Rv /var/www/linux
+```
 
 `Require ip 172.16.1.220` 是 WK-01 的 DHCP 保留位址；其他電腦（含 Fedora-01 自己、Host-01、NB-01）連線會被擋成 403。`SSLCertificateChainFile` 在 Apache 2.4.8 後標為過時，但 114 年實測這樣可正常連線；用戶端信任的是根 CA，這個檔實際是否被套用未另外確認。
 
@@ -680,6 +683,15 @@ SSLCertificateFile: file '/etc/pki/tls/certs/localhost.crt' does not exist or is
 ```
 
 直接執行 `sudo systemctl enable --now httpd`，服務會變 active、`localhost.crt` 隨之產生；之後 `sudo httpd -t` 印 `Syntax OK`（前面可能多一行 `AH00558: Could not reliably determine the server's fully qualified domain name`，可忽略）。
+
+**115 實測另一個 `httpd -t`／`systemctl restart httpd` 失敗訊息**：
+
+```text
+AH00526: Syntax error on line 6 of /etc/httpd/conf.d/internal.conf:
+SSLCertificateFile: file '/etc/pki/tls/certs/internal.crt' does not exist or is empty
+```
+
+表示前面 `sudo cp .../certnew(1).cer /etc/pki/tls/certs/internal.crt` 尚未成功（或檔名沒對到）；先 `ls -l /etc/pki/tls/certs/internal.crt /etc/pki/tls/private/internal.key` 確認檔案存在再 restart。115 實驗室 Host-01 的 NAS 儲存延遲曾在 `systemctl restart httpd` 時造成整台 Fedora 凍結（kernel `soft lockup ... swapper`），屬實驗室搬運環境問題，考場實體機不會有；遇到時等主機恢復後先跑 `sudo httpd -t`，通常服務已啟動。
 :::
 
 ```bash
@@ -701,6 +713,12 @@ sudo systemctl restart httpd
 ```bash
 sudo ss -lntp | grep -E ':80|:443'
 ```
+
+115 實測（2026-12-24）：`sudo httpd -t` 輸出 `Syntax OK`（上方出現的 `kernel:watchdog: BUG: soft lockup ... swapper` 是實驗室巢狀 VM 的儲存延遲，考場實體機不會有；截圖 `linux-28`）。`systemctl status httpd` 顯示 `Active: active (running)`（115 為 `since Thu 2026-12-24 13:42:21 CST`；截圖 `linux-29`）。
+
+![115 sudo httpd -t 顯示 Syntax OK（上方 watchdog 訊息為實驗室巢狀 VM 儲存延遲）](/img/linux-28-httpd-syntax-ok.png)
+
+![115 systemctl status httpd 為 active (running)，curl -vk https://internal.tyai.com.tw/ 回 HTTP/1.1 403 Forbidden](/img/linux-29-httpd-active-curl.png)
 
 ### 4.7 驗證（依來源 IP 結果不同）
 
@@ -729,11 +747,22 @@ curl.exe https://internal.tyai.com.tw/ -o NUL -w "%{http_code}\n"
 curl.exe https://internal.tyai.com.tw/ -o NUL -w "%{http_code}\n"
 ```
 
-::: warning 115 本輪的跨機測試方式
-實驗室一次只能開一台 VirtualBox 客體（總 RAM 8 GB），所以「WK-01 → 200」需等 WK-01 開機時測試；若本輪無法同時開啟，會以 Host-01、Fedora-01 本機實測 403／401／200 的 IP 限制與帳密邏輯，並在章末標明哪些跨機項目未實測。必要時可暫時把 `Require ip` 改成 Fedora 自己的 IP 驗證帳密邏輯，測完改回 `.220`。
+::: warning 115 實測結果（2026-12-24）
+- **Fedora-01 本機 403**：`curl -vk https://internal.tyai.com.tw/` 顯示 `issuer=DC=tw, DC=com, DC=tyai, CN=TYAI-Root-CA`、`subject=C=TW, O=TYAI, CN=internal.tyai.com.tw`、`X509v3 Subject Alternative Name: DNS:internal.tyai.com.tw`，HTTP 回應 `< HTTP/1.1 403 Forbidden`。也可用 `openssl s_client -connect internal.tyai.com.tw:443 -servername internal.tyai.com.tw </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName` 一次印出（截圖 `linux-30`）。
+- **憑證信任修正**：Fedora-01 第一次不加 `-k` 的 curl 出現 `SSL certificate problem: self-signed certificate in certificate chain`，檢查發現 `/etc/pki/ca-trust/source/anchors/` 是空的；補做 4.8 的 `sudo cp ... anchors/tyai-root-ca.crt`＋`sudo update-ca-trust` 後，`curl` 內網站台回 `http=403`、`www` 回 `www=200`（截圖 `linux-31`）。
+- **403 頁面內容**：Fedora 43 內建 `/etc/httpd/conf.d/welcome.conf` 會把 403 錯誤文件換成藍底「Fedora Webserver Test Page」，所以 Firefox／Edge 畫面看到的是該測試頁；HTTP 狀態仍是 403（可由 curl 或 Page Info 確認），不是站台沒設好。
+- **Host-01 403**：Edge 開 `https://internal.tyai.com.tw/` 無憑證警告、顯示 Fedora Webserver Test Page（截圖 `linux-37`）；命令提示字元 `curl.exe -k -I https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`（`Server: Apache/2.4.69 (Fedora Linux) OpenSSL/3.5.1`、`Content-Length: 8484`；截圖 `linux-38`）。
+- **WK-01 與 NB-01**：WK-01 的 200／401／帶錯密碼 401 與 NB-01 的 403 仍然 **未實測**（WK-01 尚未建立；實驗室一次只能開一台 VirtualBox 客體）。
+- **115 補充**：`require ip 172.16.1.220` 會讓 Fedora-01 自己與 Host-01 都在授權檢查就被擋成 403；這是預期結果，不可為了讓本機看到網頁而放寬來源限制。
 :::
 
-### 4.8 讓 Fedora-01 信任根 CA（瀏覽 www 站台用）
+![115 Fedora-01：openssl s_client 顯示 Issuer TYAI-Root-CA、SAN DNS:internal.tyai.com.tw，curl 回 403](/img/linux-30-cert-403.png)
+
+![115 修正系統 CA 後：anchors 有 tyai-root-ca.crt，curl 內網回 http=403、www 回 www=200](/img/linux-31-system-trust.png)
+
+### 4.8 讓 Fedora-01 與 Firefox 信任根 CA（瀏覽 www 與 internal 站台用）
+
+系統信任（curl 用；4.3 已把 certsrv 下載的 `certnew.cer` 放入 anchors）。115 實測必須確認 anchors 目錄真的有一個檔案，否則是空的（第一次複製未成功）：
 
 ```bash
 sudo cp /etc/pki/tls/certs/ca.crt /etc/pki/ca-trust/source/anchors/tyai-root-ca.crt
@@ -743,19 +772,56 @@ sudo cp /etc/pki/tls/certs/ca.crt /etc/pki/ca-trust/source/anchors/tyai-root-ca.
 sudo update-ca-trust
 ```
 
-驗證（不加 `-k`，應回 200，且 Host 路由／防火牆已通）：
+驗證系統信任（不加 `-k`；115 實測）：`curl -s -o /dev/null -w "http=%{http_code}\n" https://internal.tyai.com.tw/` 回 `http=403`、`curl -s -o /dev/null -w "www=%{http_code}\n" https://www.tyai.com.tw/` 回 `www=200`（截圖 `linux-31`）。`update-ca-trust` 沒有輸出、結束碼 0；若印 `Permission denied` 是忘記 `sudo`。
 
-```bash
-curl https://www.tyai.com.tw/ -o /dev/null -w "%{http_code}\n"
-```
+**Firefox 的憑證信任（115 實測）**：Fedora 43 的 Firefox 會讀取系統信任儲存庫，所以完成上面 `update-ca-trust` 後，開始功能表開 Firefox → 合併選單 → Settings → Privacy & Security → 搜尋 `certificates` → **View Certificates…** → **Authorities** 分頁，清單中就找得到 `TYAI-Root-CA`，Security Device 欄顯示 **System Trust**（截圖 `linux-32`）。此時再按 **Import…** 選 `certnew.cer` 會跳出「This certificate is already installed as a certificate authority.」。若是在沒有系統信任的環境，照以下步驟匯入並勾選信任：
 
-114 年實測：`update-ca-trust` 沒有輸出、結束碼 0；尚未信任前 `curl` 會失敗（curl 錯誤碼 60），信任後成功。若 `update-ca-trust` 印 `Permission denied`，是沒有用 `sudo`，加 `sudo` 重跑。
+1. Firefox 右上角選單 → **Settings** → 左側 **Privacy & Security**。
+2. 在 Find in Settings 搜尋 `certificates` → 點 **View Certificates…** → 切到 **Authorities** 分頁 → 點 **Import…**。
+3. 選 `~/Downloads/certnew.cer`（或 `/etc/pki/tls/certs/ca.crt`）→ 勾選 **Trust this CA to identify websites** → OK。
+
+115 實測開 `https://internal.tyai.com.tw/`：網址列有鎖頭、沒有憑證警告；畫面是藍底 **Fedora Webserver Test Page**，不是舊稿寫的「403 Forbidden」字樣，因為 Fedora 的 `welcome.conf` 把 403 錯誤文件換成該測試頁（HTTP 狀態仍為 403）。按 **Ctrl+I** 開 Page Info → **Security** 分頁顯示 `Verified by: CN=TYAI-Root-CA,DC=tyai,DC=com,DC=tw`；按 **View Certificate** 會開新分頁 `about:certificate`，顯示 Subject（`C=TW, O=TYAI, CN=internal.tyai.com.tw`）、Issuer（`DC=tw, DC=com, DC=tyai, CN=TYAI-Root-CA`）與 Subject Alt Names 的 `DNS Name: internal.tyai.com.tw`。註：115 版 Firefox 點網址列鎖頭先開的是 Protections 面板，不是舊版「連線安全 → 更多資訊」，所以實際改用 Ctrl+I 的 Page Info 路徑。
+
+![115 Firefox Authorities 分頁：TYAI-Root-CA 的 Security Device 為 System Trust](/img/linux-32-firefox-ca-trust.png)
+
+![115 Firefox 開 https://internal.tyai.com.tw/：有鎖頭、無憑證警告，顯示 Fedora Webserver Test Page（HTTP 403 的錯誤文件）](/img/linux-33-firefox-internal.png)
+
+![115 Firefox Page Info → Security：Verified by CN=TYAI-Root-CA,DC=tyai,DC=com,DC=tw](/img/linux-34-firefox-cert-issuer.png)
+
+![115 Firefox View Certificate（about:certificate）：Subject 與 Issuer 為 internal.tyai.com.tw／TYAI-Root-CA](/img/linux-35-firefox-cert-subject.png)
+
+![115 Firefox 憑證詳細資料：Subject Alt Names 為 DNS Name internal.tyai.com.tw（有效期限 2026-12-24 至 2028-12-23）](/img/linux-36-firefox-cert-san.png)
+
+![115 Host-01 Edge 開 https://internal.tyai.com.tw/：無憑證警告但顯示 Fedora Webserver Test Page（來源非 WK-01，HTTP 403）](/img/linux-37-host-edge.png)
+
+![115 Host-01 命令提示字元 curl.exe -k -I https://internal.tyai.com.tw/ 回 HTTP/1.1 403 Forbidden](/img/linux-38-host-curl.png)
 
 ## 5. 遠端桌面（GNOME 內建 RDP，預設 3389 埠）
 
-> **115 狀態：未重做。** 115 尚未執行 `grdctl`、設定 3389 或測試 `mstsc`／NB-01。
+> **115 狀態：GUI 啟用部分實測（2026-12-24），跨機連線尚未成功。** 已用 GNOME Settings → System → Remote Desktop → Remote Login 開啟服務，畫面顯示 Hostname `Fedora-01`、Port `3389`，Login Details 設為 `labadmin`／`Skills@2026`；但從 Host-01 的「遠端桌面連線」（mstsc）連 `139.223.1.100` 仍跳出「發生內部錯誤」，錯誤碼 `0x4`，列為下次待重測（應先重啟 `gnome-remote-desktop` 並查日誌）。NB-01 本身 **未實測**。
 
 題目：能提供 NB-xx 以遠端桌面連線操控 Fedora-xx，加密方式與連接埠不拘。本指南用 Fedora 43 Workstation 內建的 GNOME Remote Desktop，使用預設 3389 埠（最省事，不用改防火牆埠）；114 年實測用 5555 埠也可，改 `set-port` 即可。
+
+### 5.1 用 GNOME Settings → System → Remote Desktop 啟用（115 GUI 實測）
+
+1. 開啟 **Settings** → 左側 **System** → 點 **Remote Desktop**（也可在 Settings 搜尋 `remote` 後選 System 分類）。
+2. 上方有 **Desktop Sharing** 與 **Remote Login** 兩個分頁：`Desktop Sharing` 分享目前登入的使用者桌面；`Remote Login` 是系統服務，可在登入畫面接受 RDP 連線。115 以 **Remote Login** 分頁進行。
+3. 畫面顯示 **Some settings are locked** 列 → 按 **Unlock…** → 在 GNOME「Authentication Required」對話框輸入 `labadmin` 的密碼 `Skills@2026` → 按 **Authenticate**（或按 Enter 送出）。
+4. 打開 **Remote Login** 開關，How to Connect 會顯示 Hostname `Fedora-01`、Port `3389`（截圖 `linux-42`）。
+5. 在 **Login Details** 按 Username 右側鉛筆 → 輸入 `labadmin` → Enter；再按 Password 右側鉛筆 → 輸入 `Skills@2026` → Enter，Password 欄會變成圓點（截圖 `linux-43`）。設定途中若又出現 **Some settings are locked**，要先再按 Unlock… 解鎖並重新編輯。
+6. 從 Windows 或 NB-xx 開啟「遠端桌面連線」（mstsc），電腦輸入 `139.223.1.100`，連線後以遠端登入帳密登入。
+
+![115 GNOME Settings → System → Remote Desktop → Remote Login 開啟後顯示 Hostname Fedora-01、Port 3389](/img/linux-42-rdp-remote-login.png)
+
+![115 Remote Login 的 Login Details 設定 Username labadmin、Password 已輸入（圓點）](/img/linux-43-rdp-login-details.png)
+
+::: warning 115 連線實測狀態（尚未成功）
+2026-12-24 從 Host-01 按 Start 搜尋 `mstsc` 開「遠端桌面連線」，電腦填 `139.223.1.100` 按「連線(N)」後立即跳出「發生內部錯誤」，展開「檢視詳細資料(D)」顯示「錯誤碼：0x4、延伸的錯誤碼：0x0」（截圖 `linux-44`）。這與 114 年日誌 `Credentials are not set` 的症狀相同：GUI 改完 Login Details 後 `gnome-remote-desktop` 服務可能還沒套用新帳密。下次請先在 Fedora-01 終端機執行 `sudo systemctl restart gnome-remote-desktop`、`sudo ss -lntp | grep 3389`、`journalctl -u gnome-remote-desktop -n 30` 確認，再重測 mstsc；在那之前「Host-01／NB-01 可遠端桌面連入」標為 **未實測**，實體 NB-01 也不存在。
+:::
+
+![115 Host-01 遠端桌面連線連 139.223.1.100：發生內部錯誤，錯誤碼 0x4（待重啟服務後重測）](/img/linux-44-mstsc-0x4.png)
+
+### 5.2 指令做法（選用）：grdctl（114 實測；115 未重跑）
 
 ::: warning 本節的實驗室替代機說明
 沒有實體 NB-01、也無法同時開 Fedora 與 WK/NB 兩台客體；本輪以 **Host-01（Windows，位於同一個 WAN 網段）的 `mstsc` 當作 NB-01 的替代機**測試 RDP 連到 Fedora-01，並在章末明確標示。「NB-01 本身連入」列為未實測，除非本輪有建立 NB 客體。
@@ -853,7 +919,7 @@ sudo firewall-cmd --reload
 
 ## 6. 重開機後檢查（評分會重開機）
 
-> **115 狀態：部分重做。** 第 1–2 節的主機名稱、`Eth0`、IP、路由、DNS、ping 與 `getent` 已在 115 重開機後實測（截圖見 2.2）；第 3 節 RD 帳號已在 2026-12-24 重建的新 VDI 完整重測（含 `su - RD50` 登入、`whoami`；截圖 `linux-20`、`linux-24`）；離線 RPM 也已在重建後完成安裝與 `httpd -v`／`htpasswd` 驗證（見 [離線章](/guide/linux-rpm-offline) 第 6 節）。本節 `httpd`、`gnome-remote-desktop` 服務與開機自動啟動檢查在 115 **尚未重做**（`/var/www/linux`、HTTPS 站台、RDP 於第 4–5 節亦尚未重做）。
+> **115 狀態：部分重做。** 第 1–2 節的主機名稱、`Eth0`、IP、路由、DNS、ping 與 `getent` 已在 115 重開機後實測（截圖見 2.2）；第 3 節 RD 帳號已在 2026-12-24 重建的新 VDI 完整重測（含 `su - RD50` 登入、`whoami`；截圖 `linux-20`、`linux-24`）；離線 RPM 也已在重建後完成安裝與 `httpd -v`／`htpasswd` 驗證（見 [離線章](/guide/linux-rpm-offline) 第 6 節）。第 4 節 HTTPS 站台已於 2026-12-24 完成設定與 Fedora／Host-01 驗證（`systemctl status httpd` 顯示 `enabled`、`active (running)`；Fedora 與 Host 皆 403；Firefox 無憑證警告；WK-01 未實測）。第 5 節 GNOME Remote Login 已用 GUI 開啟並顯示 3389，但 Host-01 mstsc 仍報 0x4（未成功）。本節的 `systemctl is-enabled httpd gnome-remote-desktop`、`ss -lntp` 與**重開機後** 443／3389 自動啟動檢查尚未重新截圖驗證（`gnome-remote-desktop` 開機狀態列 **未實測**；`httpd` enabled 已由 status 截圖確認）。
 
 ```bash
 hostname
@@ -901,7 +967,11 @@ getent passwd | awk -F: '$4=='"$(getent group RDGroup | cut -d: -f3)"' {print $1
 - RD 帳號（**2026-12-24 新 VDI 重建後完整重測**）：以終端機建立 `RDGroup`（GID 1001）與 `RD01`–`RD100`；`getent group RDGroup` 顯示 `RDGroup:x:1001:`、`getent passwd RD01` 顯示 `RD01:x:1001:1001::/home/RD01:/bin/bash`、`getent passwd RD100` 顯示 `RD100:x:1100:1001::/home/RD100:/bin/bash`、主要群組 gid 計數 100、`id RD50` 為 `uid=1050(RD50) gid=1001(RDGroup) groups=1001(RDGroup)`；`su - RD50` 以 `RD2026@` 登入成功，提示字元 `RD50@Fedora-01:~$`、`whoami` 回 `RD50`（截圖 `linux-20`、`linux-24`）。舊 VDI 的 RD50 登入失敗已由新磁碟重建解決。
 - 離線 RPM（[離線章](/guide/linux-rpm-offline)）：Proxmox API 將 `rpm-repo.iso` 掛到 VM 125 的 SATA1（IDE1 熱插無效）；Host-01 檔案總管複製 G: 到 `D:\rpm-repo`；VirtualBox GUI 新增唯讀共用資料夾 `rpms` → `D:\rpm-repo`（路徑欄雙反斜線陷阱已記錄）；Fedora 掛載 `/mnt/rpms` 見 518 項；GNOME Wired 關閉後 `ip -br addr show Eth0` 只剩 UP 無 IP（`nmcli` 顯示 `Eth0 disconnected`）。`RPMREPO` ISO 的 repodata 長檔名被截短（Curl error 37；實驗室以 ISO 搬運 repo 的 artifact，考場用 USB 或 `-joliet-long` ISO 不會遇到），以 `/tmp/rpm-repo` 符號連結修正後可讀；安裝前 `rpm -q` 只有 `mod_ssl` 缺（httpd/httpd-tools 2.4.64、gnome-remote-desktop 49.1）。不加 `--allowerasing` 出現 pcre2/httpd 版本 conflicting requests（截圖 `linux-rpm-offline-12-dnf-conflict.png`）；2026-12-24 重建後加 `-y --allowerasing` 跑 40/40 完成 `Complete!`（截圖 `linux-rpm-offline-13-dnf-complete.png`），`httpd -v` 顯示 Apache/2.4.69、`command -v htpasswd` 為 `/usr/bin/htpasswd`、`rpm -q mod_ssl` 為 2.4.69、`rpm -qa | grep -E '^httpd|^mod_ssl' | sort` 無重複版本（截圖 `linux-rpm-offline-14-rpm-verified.png`），之後 GNOME 開啟 Wired，`Eth0` 恢復 `139.223.1.100/24`。舊 VDI 的 btrfs I/O error 與 RPM 新舊並存是實驗室 RAM/慢碟問題，已由新 VDI +「使用主機 I/O 快取」解決（詳見離線章 details）。
 
-**115 尚未執行（未實測）**：`/var/www/linux`、`https://internal.tyai.com.tw` 與基本驗證／來源 IP 限制、Host CA 匯入 `update-ca-trust`、GNOME RDP 3389 與 NB-01 `mstsc`、以及第 6 節服務開機自動啟動檢查（第 1–3 節與離線 RPM 已在重建後重開機驗證）。
+**115 第 4 節完成設定與驗證（2026-12-24）**：Firefox 登入 Host-01 certsrv（Administrator）下載 Base 64 CA 憑證 `certnew.cer`；Fedora 以 openssl 產生含 `DNS:internal.tyai.com.tw` SAN 的私鑰/CSR；在 Firefox certsrv 進階憑證要求貼上 CSR（115 實測以 Open With… → Text Editor 開檔複製）→ 畫面「要求憑證」→ 選模板 Web 伺服器、Base 64 下載 `certnew(1).cer`；`/var/www/linux/index.html`、`htpasswd` root、`/etc/httpd/conf.d/internal.conf`、防火牆 HTTPS、`sudo httpd -t` → `Syntax OK`（截圖 `linux-28`）、`systemctl status httpd` → `enabled` 且 `active (running)`（截圖 `linux-29`）。驗證：Fedora-01 `curl -vk https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`，Issuer `TYAI-Root-CA`、Subject `CN=internal.tyai.com.tw`、SAN `DNS:internal.tyai.com.tw`（截圖 `linux-30`）；補齊 `/etc/pki/ca-trust/source/anchors/tyai-root-ca.crt` 並 `update-ca-trust` 後，不加 `-k` 的 curl 內網 403、www 200（截圖 `linux-31`）；Firefox Authorities 分頁看到 `TYAI-Root-CA`（System Trust）、Import 同檔提示已安裝為 CA（截圖 `linux-32`）；開內網無警告顯示 Fedora Webserver Test Page（即 403 錯誤文件，截圖 `linux-33`），Page Info → Security `Verified by CN=TYAI-Root-CA...`（`linux-34`），View Certificate 顯示 Subject/Issuer（`linux-35`）、SAN `DNS Name: internal.tyai.com.tw`（`linux-36`）；Host-01 Edge 無警告顯示同一測試頁（`linux-37`），`curl.exe -k -I https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`（`linux-38`）。**4.3 檔案開啟方式經 115 實測更正**：在 Files 用 Ctrl+L 選 `/tmp/internal.csr` 按 Enter 會開憑證要求匯入視窗（不是文字編輯器，截圖 `linux-39`），需右鍵（或 Shift+F10）→ Open With… → Text Editor（截圖 `linux-40`）；Text Editor 的 Ctrl+A／Ctrl+C 可正常複製，貼到新文件內容完整（截圖 `linux-41`）。WK-01 的 200／401／錯密碼 401 與 NB-01 403 仍 **未實測**。
+
+**115 第 5 節 GUI 部分實測（2026-12-24）**：Settings → System → Remote Desktop → Remote Login 分頁，按 Unlock… 輸入 labadmin／Skills@2026 通過 polkit「Authentication Required」後，開啟 Remote Login 顯示 Hostname `Fedora-01`、Port `3389`（截圖 `linux-42`）；Login Details 以鉛筆設定 Username `labadmin`、Password `Skills@2026`（圓點，截圖 `linux-43`）。但 Host-01「遠端桌面連線」連 `139.223.1.100` 出現「發生內部錯誤」錯誤碼 `0x4`（截圖 `linux-44`），待下次重啟 `gnome-remote-desktop` 並查日誌後重測；NB-01 本身 **未實測**。
+
+**115 尚未執行（未實測）**：WK-01 的 200／401／錯密碼 401、NB-01 403、GNOME RDP 的 Host／NB 連線成功（目前 0x4）、`gnome-remote-desktop` 開機自動啟動與第 6 節重開機後服務／443／3389 自動啟動檢查（第 1–3 節與離線 RPM 已在重建後重開機驗證）。
 
 **114 年已實測事項（環境相同，僅供參考）**：Fedora 43 安裝、Initial Setup、`Eth0` 改名（`OriginalName=eth0`）、`nmcli` 靜態 IP、Lab 帳號批次建立、離線 `mod_ssl` 安裝、`/certsrv` 或 certreq 簽發憑證、Apache HTTPS 與 `htpasswd` + `Require ip`（403／200／401）、GNOME RDP 5555、`chrony`（115 已不需要）。
 
@@ -912,10 +982,12 @@ getent passwd | awk -F: '$4=='"$(getent group RDGroup | cut -d: -f3)"' {print $1
 | 帳號 shell 是 `/bin/sh` | `useradd` 未加 `-s` | `sudo usermod -s /bin/bash RD01` |
 | HTTPS 連不上 | 防火牆未開或 httpd 沒起來 | `firewall-cmd --add-service=https`、`systemctl restart httpd` |
 | 出現憑證警告 | 自簽或 SAN 不符 | 用 Host CA 簽發並確認 SAN 與根 CA 已匯入 |
+| 開 HTTPS 站台看到藍底 Fedora Webserver Test Page | Fedora 43 `welcome.conf` 把 403 錯誤文件換成測試頁；來源 IP 非 172.16.1.220 就是 403 | `curl -vk` 確認 `HTTP/1.1 403 Forbidden`，不要放寬 `Require ip` |
+| 在「檔案」按 Ctrl+L 開 internal.csr 變成憑證要求匯入視窗 | `.csr` 預設關聯不是文字編輯器 | 右鍵（或 Shift+F10）→ Open With… → Text Editor |
 | 本機 curl 自己的站台 403 | `Require ip` 只允許 WK 的 172.16.1.220 | 設計如此，從 WK 測 |
 | `httpd -t` 報 `localhost.crt does not exist` | `httpd-init` 尚未在第一次啟動建立 | 先 `systemctl enable --now httpd`，再 `httpd -t` |
 | 重開機後介面還是 `enp0s3` | `.link` 的 `OriginalName` 寫了 `enp0s3` | 改 `OriginalName=eth0`、`dracut -f`、重開機 |
-| `mstsc` 錯誤 `0x4`、日誌 `Credentials are not set` | 改了帳密後服務未重啟 | `sudo systemctl restart gnome-remote-desktop` |
+| `mstsc` 錯誤 `0x4`、日誌 `Credentials are not set` | 改了帳密後服務未重啟（115 GUI Remote Login 設定後也遇到 0x4，待重測） | `sudo systemctl restart gnome-remote-desktop` 後再連 |
 | `update-ca-trust` Permission denied | 沒加 `sudo` | `sudo update-ca-trust` |
 | 無法解析 `www.tyai.com.tw` | Fedora DNS 未指向 Host | `nmcli connection modify Eth0 ipv4.dns 139.223.1.1` 後 `nmcli connection up Eth0` |
 | 無法連 `www.tyai.com.tw`（172.16.1.254） | Host 沒開 IPv4 路由或防火牆擋 | 見 [系統基礎](/guide/system-basics) 第 4 節 |
