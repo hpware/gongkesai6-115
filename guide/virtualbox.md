@@ -1,0 +1,362 @@
+# VirtualBox 建置虛擬機（第 4 項，10 分）
+
+::: info 本章對應
+第 4 項：安裝 VirtualBox、建立 `Fedora-01` 與 `WK-01` 兩部虛擬機，名稱、硬碟容量（Fedora 60 GB；WK 120 GB）與「VirtualBox 標籤」正確，且**全部建置於 `VMachine(D:)`**。
+:::
+
+::: tip 圖中的 XX 是崗位號碼
+本指南一律以 **01 號**示範：`Fedora-01`、`WK-01`。實作時把 `01` 換成自己的崗位號碼。
+:::
+
+## 0. 先改預設存放位置（最重要）
+
+第 4 項要求所有虛擬機建於 `VMachine(D:)`。請先變更 VirtualBox 預設資料夾（原為 `C:\Users\<使用者>\VirtualBox VMs`），避免事後搬移出錯。
+
+::: warning 先確認 `D:\VMachine` 資料夾存在
+全新安裝的 Host-01 上 `D:\VMachine` 不一定存在。114 年實測把「預設機器資料夾」指向不存在的路徑時，VirtualBox 不會報錯，要到建立第一台虛擬機才失敗。請先建立：
+
+```powershell
+New-Item -ItemType Directory -Path "D:\VMachine" -Force
+```
+:::
+
+先開啟檔案總管 → 本機 → `VMachine (D:)`，按 **新增 → 資料夾** 建立 `VMachine`。再到 VirtualBox 管理員 → **喜好設定(O)**（Ctrl+G）→ 在「專家」模式的 **一般** 頁把 **預設機器資料夾(M)** 改為（輸入後欄位失焦，**確定** 按鈕才會啟用）：
+
+```text
+D:\VMachine
+```
+
+![VirtualBox 喜好設定：預設機器資料夾為 D:\VMachine](/img/virtualbox-06-prefs-folder.png)
+
+::: tip 115 GUI 實測（2026-12-23）
+本輪 Host-01 的 `D:\VMachine` 已在前面的安裝／主機章節建立；本輪在 VirtualBox 管理員按 **喜好設定(O)** 確認「專家 → 一般 → 預設機器資料夾(M)」為 `D:\VMachine`（上圖），按 **確定** 關閉，沒有再重建資料夾。
+:::
+
+用指令確認：
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list systemproperties | Select-String "machine folder"
+```
+
+## 1. 安裝 VirtualBox
+
+::: danger 先裝 Visual C++ 2019 x64 可轉散發套件
+VirtualBox 7.x 需要 Microsoft Visual C++ 2019 可轉散發套件 (x64)，缺少時安裝程式會直接中止。先檢查：
+
+```powershell
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue | Select-Object Version, Installed
+```
+
+未安裝時從安裝媒體（本實驗機掛載 `vbox2.iso` 為 E:）雙擊 `VC_redist.x64.exe`，勾選 **我同意授權條款及條件(A)** → **安裝(I)** → **關閉**（實測顯示 `設定成功`、版本 `14.44.35211`）。114 年實測版本同為 `v14.44.35211`。
+:::
+
+**步驟 1**：在檔案總管光碟機（安裝時本實驗機 `vbox2.iso` 為 E:）雙擊 `VBoxWin.exe` 執行 VirtualBox 安裝程式。
+
+**步驟 2**：歡迎頁按 **下一步(N)**。
+
+![VirtualBox 7.2.22 安裝程式歡迎頁](/img/virtualbox-07-install-welcome.png)
+
+**步驟 3**：授權協議頁選 **我接受授權協議中條款(A)** → **下一步(N)**。
+
+**步驟 4**：自訂安裝（選取要安裝的功能）維持預設 → **下一步(N)**。
+
+**步驟 5**：「警告：網路中斷連線」按 **是(Y)**（安裝期間網路短暫中斷）。
+
+![安裝中的「網路中斷連線」警告，按「是」繼續](/img/virtualbox-08-install-netwarn.png)
+
+**步驟 6**：「缺少相依項」（VirtualBox Python Support 需要 Python 核心套件）按 **是(Y)** 繼續安裝 VirtualBox；按 **否** 不會略過，只會跳出「確定要取消安裝嗎？」（114 年實測）。
+
+**步驟 7**：自訂安裝（捷徑選項：加入桌面、建立捷徑、註冊 .ova）維持預設 → **下一步(N)** → **安裝(I)**。
+
+**步驟 8**：完成頁按 **完成(F)**（勾選 **啟動 Oracle VirtualBox 7.2.22**）。實測版本 7.2.22，不需重開機。
+
+![VirtualBox 7.2.22 安裝完成](/img/virtualbox-09-install-done.png)
+
+::: tip 實測：115 GUI 安裝（2026-12-22 完成、2026-12-23 確認）
+115 本輪以圖形精靈逐步點擊完成（VC++ 14.44.35211 → VirtualBox 7.2.22），沒有使用靜默參數；舊版筆記的 `--silent` 指令僅供選用。2026-12-23 本輪再從 `vbox2.iso`（主機光碟機 E:）雙擊 `VBoxWin.exe` 時，安裝程式直接顯示 7.2.22 已安裝的「**修復(P)／移除(R)**」頁，因此按 **取消(C)** 未重新安裝；VC++ 安裝程式開啟時顯示已安裝 `14.44.35211`（修改安裝頁），亦未重裝。以下安裝步驟與三張截圖為 2026-12-22 在同一個 Host-01 的 GUI 實測。授權頁選 **我接受授權協議中條款(A)**；「缺少相依項」頁按 **是(Y)** 即可不裝 Python 繼續，按 **否(N)** 會跳出「確定要取消安裝嗎？」。
+:::
+
+試題未要求 Extension Pack，現場未提供時不需安裝。確認版本：
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" --version
+```
+
+## 2. 建立 Fedora-01（Fedora，60 GB）
+
+### 圖形介面（新增虛擬機器精靈）
+
+**步驟 1**：在 VirtualBox 管理員按 **新增(N)** 開啟「新增虛擬機器」精靈。在 **VM 名稱(N)** 輸入 `Fedora-01`，**OS 類型** 會自動辨識為 `Linux`、**OS 版本** `Fedora (64-bit)`；**VM 資料夾(F)** 確認為 `D:\VMachine`。
+
+![Fedora-01 新增虛擬機器精靈：名稱與作業系統](/img/virtualbox-10-fedora-wizard.png)
+
+**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 設 `2048 MB`、**CPU 數量(N)** 設 `2`。試題未規定記憶體；本實驗機 Host-01（Proxmox VM 125 已調高為 12 GB）一次只開一台，Fedora-01 安裝時調為 4096 MB、完成後正常使用 3072 MB，WK-01 用 3072 MB（見 [Linux 章](/guide/linux)）。若實驗機記憶體充足可維持 4096 MB（114 年用 4096 MB）。
+
+**步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、硬碟檔位置 `D:\VMachine\Fedora-01\Fedora-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、**不勾選** **預先配置完整大小(F)**（動態配置），**磁碟大小(I)** 輸入 `60`（顯示 `60 GB`；若輸入 `60.00` 變成 `6000 GB`，重新全選欄位輸入 `60`）。
+
+![Fedora-01 虛擬硬碟：D:\VMachine\Fedora-01\Fedora-01.vdi、60 GB、VDI](/img/virtualbox-11-fedora-disk-60gb.png)
+
+**步驟 4**：按 **完成(F)** 建立虛擬機。管理員詳細資料應顯示 `Fedora-01.vdi (標準, 60.00 GB)`。
+
+建立後選 Fedora-01 按 **設定(S)** 調整：
+
+| 頁籤 | 設定 |
+| --- | --- |
+| 系統 → 主機板 | 晶片組 PIIX3、勾選 IO APIC（預設即為此） |
+| 系統 → 處理器 | 2 vCPU，其餘預設 |
+| 顯示 → 螢幕 | 視訊記憶體 128 MB、圖形控制器 VBoxVGA（Fedora Live 實測較穩，見下） |
+| 網路 → 介面卡 1 | 附加到 **橋接介面卡**，名稱選接 WAN（`139.223.1.0/24`）的實體網卡 |
+
+**步驟 5**：**顯示** → **視訊記憶體(M)** 設 `128 MB`、**圖形控制器(G)** 選 `VBoxVGA`。
+
+**步驟 6**：**儲存器** → 選 `控制器: IDE` 下的 `空的` → 右側 **光碟機(D)** 旁的光碟圖示 → 選 **主機磁碟機「E:」**。本實驗機的 E: 是 Proxmox 掛到 Host-01 的 Fedora Live ISO（見下方「安裝媒體如何傳進 Host-01」）。
+
+**步驟 7**：仍在 **儲存器** → 選 `控制器: SATA` → 右側 **屬性** 勾選 **使用主機 I/O 快取**。
+
+![Fedora-01 設定 → 儲存器 → 控制器 SATA 勾選「使用主機 I/O 快取」](/img/virtualbox-21-fedora-storage-iocache.png)
+
+::: tip 115 實驗室實測：慢速巢狀磁碟要勾「使用主機 I/O 快取」（lab-only，考場無害）
+2026-12-24 本實驗室以新磁碟重建 Fedora-01 時，Proxmox 內再跑 VirtualBox 的虛擬磁碟非常慢，Fedora 的 btrfs 根目錄多次出現 write barrier `I/O error` 並被核心強制唯讀（即使 `btrfs scrub` 回報無錯）。在 SATA 控制器勾選 **使用主機 I/O 快取** 後重新安裝，Anaconda 分割與寫入正常、安裝完成，開機後 `findmnt /` 為 `rw`、`sudo dmesg | grep -ci 'I/O error'` 為 `0`。這個選項在本實驗室是解決慢磁碟逾時的必要設定；考場實體 PC 的硬碟正常，不勾也能運作，勾選也無害（VirtualBox 官方也建議對一般硬碟開啟以改善效能）。圖為 2026-12-24 重建後的實際設定畫面（Windows 版 VirtualBox 繁體中文介面）。
+:::
+
+**步驟 8**：**網路** → **附加到(A)** 選 `橋接介面卡`，**名稱(N)** 選 `Intel(R) 82574L Gigabit Network Connection`（接 WAN 的實體網卡）。
+
+![Fedora-01 網路：橋接介面卡、Intel(R) 82574L（WAN）](/img/virtualbox-12-fedora-network-bridged.png)
+
+**步驟 9**：按 **確定** 儲存設定。詳細資料應同時顯示 128 MB／VBoxVGA、IDE 主裝置 0 `主機磁碟機「E:」`、SATA 埠 0 `60.00 GB`、橋接 `Intel(R) 82574L Gigabit Network Connection`。
+
+![Fedora-01 設定完成後的詳細資料](/img/virtualbox-13-fedora-details.png)
+
+::: warning 巢狀虛擬化與磁碟速度（114 年實測、115 年記憶體調整）
+在 Proxmox 內的 VirtualBox 安裝 Fedora 43 Live 未裝 Guest Additions 時，`VMSVGA` 會造成 `gnome-shell` 反覆重啟（vmwgfx 錯誤），改用 `VBoxVGA` 128 MB 才穩定；114 年把記憶體由 2048 拉到 4096 MB 也讓安裝程式較不卡。115 初期 Host-01（Proxmox VM 125）只有 8 GB RAM，2026-12-24 已調高為 12 GB；Fedora-01 建立時 2048 MB，安裝時 4096 MB（SATA 控制器勾 **使用主機 I/O 快取**）、正常使用 3072 MB，WK-01 用 3072 MB，且一次只開一台；磁碟正常時 Fedora 約 15 分鐘可裝完（114 年 12 月曾因磁碟寫入僅約 0.2 MB/s 停在軟體安裝超過一小時而中止）。115 本輪的安裝結果見 [Fedora 章](/guide/linux) 實測摘要。
+:::
+
+### 使用指令建立
+
+```powershell
+$vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
+
+```powershell
+& $vbm createvm --name "Fedora-01" --ostype Fedora_64 --basefolder "D:\VMachine" --register
+```
+
+```powershell
+& $vbm modifyvm "Fedora-01" --memory 2048 --cpus 2 --vram 128 --graphicscontroller vboxvga --nic1 bridged --bridgeadapter1 "請填入接 WAN 的網卡名稱"
+```
+
+```powershell
+& $vbm createmedium disk --filename "D:\VMachine\Fedora-01\Fedora-01.vdi" --size 61440 --format VDI --variant Standard
+```
+
+```powershell
+& $vbm storagectl "Fedora-01" --name "SATA" --add sata --controller IntelAhci --portcount 2
+```
+
+```powershell
+& $vbm storagectl "Fedora-01" --name "SATA" --hostiocache on
+```
+
+```powershell
+& $vbm storageattach "Fedora-01" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "D:\VMachine\Fedora-01\Fedora-01.vdi"
+```
+
+`--hostiocache on` 對應圖形介面的 **使用主機 I/O 快取**（本實驗室慢速巢狀磁碟需要，考場無害；115 以 GUI 勾選實測，此行指令為選用做法、未另以指令重測）。
+
+`--size` 單位為 MB（60 GB = `61440`）；`--bridgeadapter1` 必須指定接 WAN 的網卡名稱（用 `VBoxManage list bridgedifs` 查詢；本實驗機是 `Intel(R) 82574L Gigabit Network Connection`，你的機器不會一樣）。`modifyvm` 與 `createmedium` 的進度會寫到 stderr，PowerShell 5.1 可能印出紅字 `NativeCommandError`，只要最後有 `Medium created` 且 `$LASTEXITCODE` 為 0 就是成功（114 年實測有時沒有紅字，兩種都算成功）。
+
+### 掛載安裝媒體
+
+先把 IDE 控制器建起來，再掛光碟：
+
+```powershell
+& $vbm storagectl "Fedora-01" --name "IDE" --add ide
+```
+
+若安裝媒體是 ISO 檔：
+
+```powershell
+& $vbm storageattach "Fedora-01" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium "D:\iso\Fedora-Workstation-Live-43.iso"
+```
+
+若本機是虛擬機且媒體由上層掛成光碟機代號（看不到 `.iso` 檔），改用 `host:<代號>:`（掛載前先用 `Get-Volume` 確認代號）：
+
+```powershell
+& $vbm storageattach "Fedora-01" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium host:E:
+```
+
+## 3. 建立 WK-01（Windows 11，120 GB／C 70 + D 50）
+
+### 圖形介面（新增虛擬機器精靈）
+
+**步驟 1**：按 **新增(N)**，在 **VM 名稱(N)** 輸入 `WK-01`；**OS 類型** `Microsoft Windows`、**OS 版本** `Windows 11 (64-bit)`，**VM 資料夾(F)** `D:\VMachine`。
+
+**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 由預設 4096 MB 改為 `3072 MB`（試題未規定；本實驗機一次只開一台），**CPU 數量(N)** `2`，維持預設勾選 **使用 EFI(E)**（TPM 類型 2.0，Win11 安裝精靈預設）。
+
+![WK-01 虛擬硬體：3072 MB、2 CPU、EFI](/img/virtualbox-15-wk-hardware.png)
+
+**步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、位置 `D:\VMachine\WK-01\WK-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、動態配置（不勾 **預先配置完整大小(F)**）；**磁碟大小(I)** 由預設 80.00 GB 改為 `120`（顯示 `120 GB`；若小數點造成變成其他數字，重新全選欄位輸入 `120`）。
+
+![WK-01 虛擬硬碟：D:\VMachine\WK-01\WK-01.vdi、120 GB、VDI](/img/virtualbox-14-wk-disk-120gb.png)
+
+**步驟 4**：按 **完成(F)** 建立；管理員詳細資料應顯示 `WK-01.vdi (標準, 120.00 GB)`、3072 MB、2 CPU、TPM 類型 2.0、EFI 啟用。
+
+建立後選 WK-01 按 **設定(S)** 調整（VM 執行中時欄位唯讀，須先關機）：
+
+| 頁籤 | 設定 |
+| --- | --- |
+| 系統 → 主機板 | EFI + TPM 2.0（精靈預設），非題目要求但可讓 Win11 安裝程式通過檢查 |
+| 系統 → 處理器 | 2 vCPU |
+| 顯示 → 螢幕 | 視訊記憶體 128 MB、VBoxSVGA（精靈預設） |
+| 網路 → 介面卡 1 | **僅限主機（Host-Only）**，名稱 `VirtualBox Host-Only Ethernet Adapter`（LAN 側） |
+
+**步驟 5**：**儲存器** → 精靈已在 `控制器: SATA` 建立 `SATA 埠 1: 空的` 光碟機；選它 → 右側 **光碟機(D)** 旁光碟圖示 → **主機磁碟機「F:」**（本實驗機 F: 是 Windows 11 安裝 ISO，標籤 CCCOMA）。
+
+![WK-01 儲存器：光碟機選主機磁碟機 F:](/img/virtualbox-17-wk-storage-menu.png)
+
+**步驟 6**：**網路** → **附加到(A)** 選 `「僅限主機」介面卡`，**名稱(N)** 為 `VirtualBox Host-Only Ethernet Adapter`。在 **MAC 位址(M)** 記下 WK-01 的網卡 MAC：本實驗機為 `0800278037FD`（即 `08-00-27-80-37-FD`）；建立 DHCP 保留區 `172.16.1.220` 時要填這組 MAC（見 [DHCP 章](/guide/dhcp)）。每台崗位的 MAC 不同，請以自己畫面顯示的為準。
+
+![WK-01 網路：僅限主機介面卡與 MAC 位址](/img/virtualbox-16-wk-network-hostonly-mac.png)
+
+**步驟 7**：按 **確定** 儲存。詳細資料應顯示 SATA 埠 0 `120.00 GB`、SATA 埠 1 `主機磁碟機「F:」`、網路附加「僅限主機」介面卡 `VirtualBox Host-Only Ethernet Adapter`。
+
+![WK-01 設定完成後的詳細資料](/img/virtualbox-18-wk-details.png)
+
+### 安裝媒體如何傳進 Host-01（115 實驗機）
+
+本實驗機的 Fedora Live ISO 與 Windows 11 ISO 都在 Proxmox `local` 儲存，不在 Host-01 磁碟。115 本輪比照 114 年做法：用 Proxmox API 把 `local:iso/Fedora-Workstation-Live-43-1.6.x86_64.iso` 掛到 VM 125 的 `ide0`（Host-01 內顯示為光碟機 E:），把 `local:iso/Win11_English_x64v1.iso` 掛到 `ide2`（Host-01 顯示為光碟機 F:）；VirtualBox 客體的儲存器再選 **主機磁碟機「E:」／「F:」** 穿透使用。安裝 VirtualBox 用的 `vbox2.iso` 原掛在 `ide0`，本輪用完已卸除。真實競賽機請改選 ISO 檔或現場光碟機代號。
+
+::: tip 試題值與本實驗機值（分開記錄）
+
+| 項目 | 試題／附表 A 要求 | 本實驗機（Host-01，2026-12-24 起 VM 125 為 12 GB RAM） |
+| --- | --- | --- |
+| 虛擬機名稱 | `Fedora-xx`／`WK-xx` | `Fedora-01`／`WK-01` |
+| 存放位置 | `VMachine(D:)` | 預設機器資料夾 `D:\VMachine`；兩台 `.vbox`/`.vdi` 都在 `D:\VMachine\Fedora-01`、`D:\VMachine\WK-01` |
+| 硬碟容量 | Fedora 60 GB／WK 120 GB | VDI 動態配置 `61440 MByte`（60.00 GB）／`122880 MByte`（120.00 GB） |
+| 記憶體 | 試題未規定 | Fedora-01 建立時 `2048 MB`、安裝時 `4096 MB`、正常使用 `3072 MB`（2026-12-24 重建；見 [Linux 章](/guide/linux)）；WK-01 `3072 MB`；一次只開一台 |
+| Fedora-01 網路 | 附表 A：Eth0 `139.223.1.100/24`（WAN 側） | 橋接介面卡 → WAN 實體網卡 `Intel(R) 82574L Gigabit Network Connection` |
+| WK-01 網路 | LAN 側 `172.16.1.x`，DHCP 保留 `.220` | 「僅限主機」介面卡 → `VirtualBox Host-Only Ethernet Adapter`（Host IP `172.16.1.254/24`、DHCP 已停用），Host-01 的 Windows DHCP 發放 |
+| WK-01 MAC | 保留區綁 WK-01 網卡 MAC | `08-00-27-80-37-FD`（畫面顯示 `0800278037FD`） |
+:::
+
+### 使用指令建立
+
+```powershell
+& $vbm createvm --name "WK-01" --ostype Windows11_64 --basefolder "D:\VMachine" --register
+```
+
+```powershell
+& $vbm modifyvm "WK-01" --memory 3072 --cpus 2 --vram 128 --graphicscontroller vboxsvga --firmware efi --tpm-type 2.0 --nic1 hostonly --hostonlyadapter1 "VirtualBox Host-Only Ethernet Adapter"
+```
+
+```powershell
+& $vbm createmedium disk --filename "D:\VMachine\WK-01\WK-01.vdi" --size 122880 --format VDI --variant Standard
+```
+
+```powershell
+& $vbm storagectl "WK-01" --name "SATA" --add sata --controller IntelAhci --portcount 2
+```
+
+```powershell
+& $vbm storageattach "WK-01" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "D:\VMachine\WK-01\WK-01.vdi"
+```
+
+`--size 122880` = 120 GB。若 TPM 參數在你的 VirtualBox 版本報錯，可改由圖形介面勾選或省去 TPM（見 [WK-01 章](/guide/wk) 的 LabConfig 繞過方式）。
+
+### 掛載 Windows 11 安裝媒體
+
+```powershell
+& $vbm storagectl "WK-01" --name "IDE" --add ide
+```
+
+```powershell
+& $vbm storageattach "WK-01" --storagectl "IDE" --port 1 --device 0 --type dvddrive --medium host:F:
+```
+
+`host:F:` 依實際 Windows 11 光碟代號修改；若是 ISO 檔填 `"D:\iso\Win11_English_x64.iso"`。上面指令做法另建 IDE 控制器；圖形精靈則把光碟機建在 SATA 埠 1，兩者皆可。掛好後用 `Get-Volume` 確認代號，裝完由 **裝置 → 光碟機 → 退出** 卸載媒體或改開機順序為硬碟優先。
+
+::: warning WK-01 硬碟要切成 C 70 GB + D 50 GB
+虛擬硬碟總容量 120 GB，安裝 Windows 11 時切成 C: 70 GB（`71680` MB）、其餘約 50 GB 給 D:，標籤 `System` 與 `Data`，步驟見 [WK-01 章](/guide/wk) 第 2 節。
+:::
+
+## 4. 實體網卡（WAN）與 Host-Only（LAN）
+
+競賽機有兩張實體網卡（LAN + WAN）。本指南實驗機（Proxmox 虛擬機）只有一張實體網卡，第二張由 VirtualBox Host-Only 提供：
+
+| 角色 | 網卡來源 | Host-01 位址 | 同網段主機 |
+| --- | --- | --- | --- |
+| WAN | 實體網卡（本實驗機 `Intel(R) 82574L Gigabit Network Connection`） | `139.223.1.1/24` | Fedora-01（橋接，`139.223.1.100`）、NB-01（`139.223.1.200`） |
+| LAN | VirtualBox Host-Only（`VirtualBox Host-Only Ethernet Adapter`） | `172.16.1.254/24` | WK-01（僅限主機，DHCP 取得 `172.16.1.220`） |
+
+| 虛擬機 | 介面卡 1 | 說明 |
+| --- | --- | --- |
+| Host-01 | 實體網卡 ＋ Host-Only | 一張對外、一張對內，並開啟 IPv4 路由 |
+| Fedora-01 | 橋接介面卡 → `Intel(R) 82574L Gigabit Network Connection` | 位於 139.223.1.0/24，靜態位址 `139.223.1.100` |
+| WK-01 | 僅限主機 → `VirtualBox Host-Only Ethernet Adapter` | 位於 172.16.1.0/24，由 Host DHCP 取得保留位址 `.220`（保留區綁 MAC `08-00-27-80-37-FD`） |
+
+::: danger 不要用 NAT 或「內部網路」
+NAT 固定配發 `10.0.2.x`、內部網路只限虛擬機彼此互通，都不符合附表 A 的網段。WK-01 誤設橋接會跑到 WAN 網段而無法取得 172.16 的 DHCP；Fedora-01 誤設 NAT 就沒有 139.223.1.100。
+:::
+
+Host-Only 的建立、改 IP 與改名見 [主機命名、磁碟與網路](/guide/system-basics) 第 3 節（`hostonlyif ipconfig "$lan" --ip 172.16.1.254 --netmask 255.255.255.0`、`dhcpserver modify --ifname "$lan" --disable`）。115 本輪以 GUI 完成上述設定後，用一行指令確認 Host-Only 介面 IP `172.16.1.254`、遮罩 `255.255.255.0`、DHCP `Disabled`，橋接介面名稱 `Intel(R) 82574L Gigabit Network Connection`，且 `D:\VMachine` 下有 `Fedora-01`、`WK-01` 兩個資料夾（圖）。
+
+![VBoxManage 確認版本、Host-Only、橋接網卡與 D:\VMachine 資料夾](/img/virtualbox-19-verify-net.png)
+
+兩台虛擬機的網路設定核對：
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" showvminfo "Fedora-01" --machinereadable | Select-String 'nic1=|bridgeadapter1='
+```
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" showvminfo "WK-01" --machinereadable | Select-String 'nic1=|hostonlyadapter1=|macaddress1='
+```
+
+## 5. 確認虛擬機清單與容量（含「標籤」）
+
+```powershell
+$vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
+
+```powershell
+& $vbm list vms
+```
+
+```powershell
+Get-ChildItem "D:\VMachine" -Directory | Select-Object Name
+```
+
+```powershell
+& $vbm showhdinfo "D:\VMachine\Fedora-01\Fedora-01.vdi"
+```
+
+```powershell
+& $vbm showhdinfo "D:\VMachine\WK-01\WK-01.vdi"
+```
+
+預期：`list vms` 有 `"Fedora-01"` 與 `"WK-01"`；`showhdinfo` 的 `Capacity` 分別為 `61440 MByte`（60 GB）與 `122880 MByte`（120 GB）；兩者都在 `D:\VMachine` 目錄下。
+
+115 本輪實際一行檢查輸出：`list vms` 有 `Fedora-01`、`WK-01`；`Default machine folder: D:\VMachine`；`Fedora-01.vdi` 位置 `D:\VMachine\Fedora-01\Fedora-01.vdi`、Capacity `61440 Mbytes`；`WK-01.vdi` 位置 `D:\VMachine\WK-01\WK-01.vdi`、Capacity `122880 Mbytes`；`Fedora-01` `nic1="bridged"`、`bridgeadapter1="Intel(R) 82574L Gigabit Network Connection"`；`WK-01` `nic1="hostonly"`、`hostonlyadapter1="VirtualBox Host-Only Ethernet Adapter"`、`macaddress1="0800278037FD"`。
+
+![VBoxManage 確認兩台虛擬機、硬碟容量與網路設定](/img/virtualbox-20-verify-vms.png)
+
+### 第 4 項的「VirtualBox 標籤正確」指什麼？
+
+題目沒有明確定義，本指南兩者都做到：
+
+1. VirtualBox 管理員裡的**虛擬機名稱**與存放資料夾是 `Fedora-01`、`WK-01`，資料夾在 `D:\VMachine`。
+2. 客體作業系統內的**磁碟區標籤**：Host-01 是 `System`(C:)／`VMachine`(D:)；WK-01 是 `System`(C:)／`Data`(D:)；Fedora-01 的檔案系統不需 Windows 標籤。
+
+## 6. 常見問題
+
+| 症狀 | 原因 | 處理 |
+| --- | --- | --- |
+| `VT-x is not available (VERR_VMX_NO_VMX)` | 宿主機 BIOS 未開虛擬化，或 VM 沒開巢狀虛擬化 | BIOS 開 VT-x；Proxmox CPU 類型設 `host` |
+| 開機卡在 `FATAL: No bootable medium found` | ISO 未掛或開機順序錯 | 設定 → 儲存裝置掛媒體 |
+| Windows 11 提示硬體不符 | 沒有 TPM／EFI | 用 [WK 章](/guide/wk) 的 `LabConfig` 登錄值，或開啟 TPM 2.0 |
+| 已改預設資料夾但 VM 仍在 C: | 建立精靈的「資料夾」欄沒改 | 建立時手動指定 `D:\VMachine\...` |
+| `hostonlyif create` 回 `E_FAIL` | 驅動未註冊（114 年曾見） | 重裝 VirtualBox 或重開機後再試（同 114 章說明） |
+| `list bridgedifs` 空白 | 巢狀環境橋接驅動問題（114 年曾見，後來 7.2.22 正常） | 先 `list bridgedifs` 確認；正常就直接用，反覆重裝或修復驅動，切勿改用 NAT |
+| WK-01 拿到 `.100`–`.199` 而非 `.220` | DHCP 保留區未建或綁錯 MAC | 在 WK-01 **設定 → 網路 → MAC 位址** 核對（本實驗機 `0800278037FD`），到 [DHCP 章](/guide/dhcp) 修正保留區 |
+| Host-01 找不到 Fedora／Windows 11 安裝媒體 | ISO 未掛到 Host-01，或光碟代號改了 | 確認 Host-01 檔案總管有 Fedora（E:）與 Win11（F:）光碟，VirtualBox 儲存器選對應 **主機磁碟機** |
+| 兩台同時開機很慢或記憶體不足 | 宿主機記憶體不足（115 初期為 8 GB，現為 12 GB） | 一次只開一台安裝；跨機驗證時關閉其他程式 |
