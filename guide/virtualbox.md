@@ -13,7 +13,7 @@
 第 4 項要求所有虛擬機建於 `VMachine(D:)`。請先變更 VirtualBox 預設資料夾（原為 `C:\Users\<使用者>\VirtualBox VMs`），避免事後搬移出錯。
 
 ::: warning 先確認 `D:\VMachine` 資料夾存在
-全新安裝的 Host-01 上 `D:\VMachine` 不一定存在。114 年實測把「預設機器資料夾」指向不存在的路徑時，VirtualBox 不會報錯，要到建立第一台虛擬機才失敗。請先建立：
+全新安裝的 Host-01 上 `D:\VMachine` 不一定存在。114 年實測把「預設機器資料夾」指向不存在的路徑時，VirtualBox 不會顯示錯誤，要到建立第一台虛擬機時才失敗。請先建立：
 
 ```powershell
 New-Item -ItemType Directory -Path "D:\VMachine" -Force
@@ -73,7 +73,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 ![VirtualBox 7.2.22 安裝完成](/img/virtualbox-09-install-done.png)
 
 ::: tip 實測：115 GUI 安裝（2026-12-22 完成、2026-12-23 確認）
-115 本輪以圖形精靈逐步點擊完成（VC++ 14.44.35211 → VirtualBox 7.2.22），沒有使用靜默參數；舊版筆記的 `--silent` 指令僅供選用。2026-12-23 本輪再從 `vbox2.iso`（主機光碟機 E:）雙擊 `VBoxWin.exe` 時，安裝程式直接顯示 7.2.22 已安裝的「**修復(P)／移除(R)**」頁，因此按 **取消(C)** 未重新安裝；VC++ 安裝程式開啟時顯示已安裝 `14.44.35211`（修改安裝頁），亦未重裝。以下安裝步驟與三張截圖為 2026-12-22 在同一個 Host-01 的 GUI 實測。授權頁選 **我接受授權協議中條款(A)**；「缺少相依項」頁按 **是(Y)** 即可不裝 Python 繼續，按 **否(N)** 會跳出「確定要取消安裝嗎？」。
+115 本輪以圖形精靈逐步點擊完成（VC++ 14.44.35211 → VirtualBox 7.2.22），沒有使用靜默參數；舊版筆記的 `--silent` 指令僅供選用。2026-12-23 本輪再從 `vbox2.iso`（主機光碟機 E:）雙擊 `VBoxWin.exe` 時，安裝程式直接顯示 7.2.22 已安裝的「**修復(P)／移除(R)**」頁，因此按 **取消(C)** 未重新安裝；VC++ 安裝程式開啟時顯示已安裝 `14.44.35211`（修改安裝頁），亦未重裝。以上安裝步驟與三張截圖為 2026-12-22 在同一個 Host-01 的 GUI 實測。授權頁選 **我接受授權協議中條款(A)**；「缺少相依項」頁按 **是(Y)** 即可不裝 Python 繼續，按 **否(N)** 會跳出「確定要取消安裝嗎？」。
 :::
 
 試題未要求 Extension Pack，現場未提供時不需安裝。確認版本：
@@ -100,7 +100,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 
 建立後選 Fedora-01 按 **設定(S)** 調整：
 
-| 頁籤 | 設定 |
+| 分頁 | 設定 |
 | --- | --- |
 | 系統 → 主機板 | 晶片組 PIIX3、勾選 IO APIC（預設即為此） |
 | 系統 → 處理器 | 2 vCPU，其餘預設 |
@@ -195,7 +195,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 ![WK-01 虛擬硬體：3072 MB、2 CPU、EFI](/img/virtualbox-15-wk-hardware.png)
 
-**步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、位置 `D:\VMachine\WK-01\WK-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、動態配置（不勾 **預先配置完整大小(F)**）；**磁碟大小(I)** 由預設 80.00 GB 改為 `120`（顯示 `120 GB`；若小數點造成變成其他數字，重新全選欄位輸入 `120`）。
+**步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、位置 `D:\VMachine\WK-01\WK-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、動態配置（不勾 **預先配置完整大小(F)**）；**磁碟大小(I)** 由預設 80.00 GB 改為 `120`（顯示 `120 GB`；若小數點導致數字跑掉，請重新全選欄位再輸入 `120`）。
 
 ![WK-01 虛擬硬碟：D:\VMachine\WK-01\WK-01.vdi、120 GB、VDI](/img/virtualbox-14-wk-disk-120gb.png)
 
@@ -203,7 +203,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 建立後選 WK-01 按 **設定(S)** 調整（VM 執行中時欄位唯讀，須先關機）：
 
-| 頁籤 | 設定 |
+| 分頁 | 設定 |
 | --- | --- |
 | 系統 → 主機板 | EFI + TPM 2.0（精靈預設），非題目要求但可讓 Win11 安裝程式通過檢查 |
 | 系統 → 處理器 | 2 vCPU |
@@ -261,7 +261,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 & $vbm storageattach "WK-01" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "D:\VMachine\WK-01\WK-01.vdi"
 ```
 
-`--size 122880` = 120 GB。若 TPM 參數在你的 VirtualBox 版本報錯，可改由圖形介面勾選或省去 TPM（見 [WK-01 章](/guide/wk) 的 LabConfig 繞過方式）。
+`--size 122880` = 120 GB。若 TPM 參數在你的 VirtualBox 版本出現錯誤，可改由圖形介面勾選或省去 TPM（見 [WK-01 章](/guide/wk) 的 LabConfig 繞過方式）。
 
 ### 掛載 Windows 11 安裝媒體
 
@@ -351,12 +351,12 @@ Get-ChildItem "D:\VMachine" -Directory | Select-Object Name
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| `VT-x is not available (VERR_VMX_NO_VMX)` | 宿主機 BIOS 未開虛擬化，或 VM 沒開巢狀虛擬化 | BIOS 開 VT-x；Proxmox CPU 類型設 `host` |
+| `VT-x is not available (VERR_VMX_NO_VMX)` | 主機 BIOS 未開虛擬化，或 VM 沒開巢狀虛擬化 | BIOS 開 VT-x；Proxmox CPU 類型設 `host` |
 | 開機卡在 `FATAL: No bootable medium found` | ISO 未掛或開機順序錯 | 設定 → 儲存裝置掛媒體 |
 | Windows 11 提示硬體不符 | 沒有 TPM／EFI | 用 [WK 章](/guide/wk) 的 `LabConfig` 登錄值，或開啟 TPM 2.0 |
 | 已改預設資料夾但 VM 仍在 C: | 建立精靈的「資料夾」欄沒改 | 建立時手動指定 `D:\VMachine\...` |
-| `hostonlyif create` 回 `E_FAIL` | 驅動未註冊（114 年曾見） | 重裝 VirtualBox 或重開機後再試（同 114 章說明） |
-| `list bridgedifs` 空白 | 巢狀環境橋接驅動問題（114 年曾見，後來 7.2.22 正常） | 先 `list bridgedifs` 確認；正常就直接用，反覆重裝或修復驅動，切勿改用 NAT |
+| `hostonlyif create` 回 `E_FAIL` | 驅動未註冊（114 年曾見） | 重新安裝 VirtualBox 或重開機後再試（同 114 版說明） |
+| `list bridgedifs` 空白 | 巢狀環境橋接驅動問題（114 年曾見，後來 7.2.22 正常） | 先 `list bridgedifs` 確認；正常就直接用，若異常可重新安裝或修復驅動，切勿改用 NAT |
 | WK-01 拿到 `.100`–`.199` 而非 `.220` | DHCP 保留區未建或綁錯 MAC | 在 WK-01 **設定 → 網路 → MAC 位址** 核對（本實驗機 `0800278037FD`），到 [DHCP 章](/guide/dhcp) 修正保留區 |
 | Host-01 找不到 Fedora／Windows 11 安裝媒體 | ISO 未掛到 Host-01，或光碟代號改了 | 確認 Host-01 檔案總管有 Fedora（E:）與 Win11（F:）光碟，VirtualBox 儲存器選對應 **主機磁碟機** |
-| 兩台同時開機很慢或記憶體不足 | 宿主機記憶體不足（115 初期為 8 GB，現為 12 GB） | 一次只開一台安裝；跨機驗證時關閉其他程式 |
+| 兩台同時開機很慢或記憶體不足 | 主機記憶體不足（115 初期為 8 GB，現為 12 GB） | 一次只開一台安裝；跨機驗證時關閉其他程式 |

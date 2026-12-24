@@ -1,7 +1,7 @@
-# 登入設定與自動啟動（第 5 項與試題注意事項 8）
+# 登入設定與自動啟動（第 5 項與試題參、二、8）
 
 ::: info 本章對應
-第 5 項：NB-xx／WK-xx 可透過 AD 登入，且「登入後自動啟動檔案總管」。試題注意事項 8：「加入網域之所有設備，皆關閉初次登入動畫及設定登入自動啟動檔案總管。」另外第 6 項要求把 `https://www.tyai.com.tw` 設為網域內瀏覽器的預設首頁，Windows 端以 Edge 群組原則設定，一併寫在本章。
+第 5 項：NB-xx／WK-xx 可透過 AD 登入，且「登入後自動啟動檔案總管」。試題參、二、8（第 4 頁）：「加入網域之所有設備，皆關閉初次登入動畫及設定登入自動啟動檔案總管。」另外第 6 項要求把 `https://www.tyai.com.tw` 設為網域內瀏覽器的預設首頁，Windows 端以 Edge 群組原則設定，一併寫在本章。
 :::
 
 ::: tip 本章使用哪一個 GPO
@@ -32,7 +32,7 @@
 
 ![電腦設定 → 原則 → 系統管理範本 → 系統 → 登入，找到「顯示首次登入動畫」](/img/logon-04-computer-logon.png)
 
-![顯示首次登入動畫內容：選「已停用(D)」後按套用→確定](/img/logon-05-anim-dialog.png)
+![顯示首次登入動畫內容：選「已停用(D)」後按套用 → 確定](/img/logon-05-anim-dialog.png)
 
 ![回到清單：「顯示首次登入動畫」狀態為「已停用」](/img/logon-06-anim-set.png)
 
@@ -77,7 +77,7 @@ Windows Server 2022 內建的 **系統管理範本** 沒有 Microsoft Edge 節�
 
 ![電腦設定 → 喜好設定 → Windows 設定：雙擊「登錄」](/img/logon-11-prefs-registry.png)
 
-![登錄清單一開始沒有項目；右側空白處右鍵→新增(N)→登錄項目](/img/logon-13-reg-new-menu.png)
+![登錄清單一開始沒有項目；右側空白處右鍵 → 新增(N) → 登錄項目](/img/logon-13-reg-new-menu.png)
 
 | 機碼路徑(K) | 值名稱(F)（不勾「預設」） | 數值類型(V) | 數值資料(L) |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ Windows Server 2022 內建的 **系統管理範本** 沒有 Microsoft Edge 節�
 ![Default Domain Policy 登錄清單：5 筆 Edge 原則都已建立](/img/logon-19-reg-list.png)
 
 ::: tip 這五個值的意義
-`RestoreOnStartup = 4` 代表 Edge 啟動時開啟指定頁面；`RestoreOnStartupURLs` 是子機碼，值名稱 `1` 是第一個要開啟的網址（不是把 `1` 當成子機碼）。`HomepageLocation` 設定首頁，`HomepageIsNewTabPage = 0` 表示首頁不是新分頁，`ShowHomeButton = 1` 會顯示首頁按鈕。
+`RestoreOnStartup = 4` 代表 Edge 啟動時開啟指定網頁；`RestoreOnStartupURLs` 是子機碼，值名稱 `1` 是第一個要開啟的網址（不是把 `1` 當成子機碼）。`HomepageLocation` 設定首頁，`HomepageIsNewTabPage = 0` 表示首頁不是新分頁，`ShowHomeButton = 1` 會顯示首頁按鈕。
 :::
 
 ## 步驟 5：在 Host-01 套用與驗證（115 實測）
@@ -125,7 +125,7 @@ gpresult /r /scope computer
 
 ![gpresult 使用者設定：已套用的群組原則物件為 Default Domain Policy](/img/logon-22-gpresult-user.png)
 
-19. 開 **登錄編輯程式**，展開 `HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge`，確認 4 個值；再展開 `RestoreOnStartupURLs`，確認值 `1` 為網址。
+19. 開啟 **登錄編輯程式**，展開 `HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge`，確認 4 個值；再展開 `RestoreOnStartupURLs`，確認值 `1` 為網址。
 
 ![登錄編輯程式：HKLM\SOFTWARE\Policies\Microsoft\Edge 的 4 個值](/img/logon-23-regedit-edge.png)
 

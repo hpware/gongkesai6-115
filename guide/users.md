@@ -24,7 +24,7 @@ OU 與群組用 **Active Directory 使用者和電腦 (ADUC)** 圖形介面建�
 試題只規定「如有需設定密碼而未規定者使用 `Skills@2026`」與附表 B 密碼，**沒有另行規定網域密碼原則**。Windows 預設的密碼複雜性會擋下 `IT20`、`Sales20`（原因見下方「必看」），所以先改 Default Domain Policy：
 
 1. 以 `TYAI\Administrator` 登入 Host-01，按 `Win+R` 執行 `gpmc.msc` 開啟 **群組原則管理**。
-2. 左側展開 `林: tyai.com.tw` → `網域` → `tyai.com.tw` → 對 **Default Domain Policy** 按右鍵 → **編輯(E)…**，開啟 **群組原則管理編輯器**。
+2. 左側展開 `樹系: tyai.com.tw` → `網域` → `tyai.com.tw` → 對 **Default Domain Policy** 按右鍵 → **編輯(E)…**，開啟 **群組原則管理編輯器**。
 3. 左側依序展開 `電腦設定` → `原則` → `Windows 設定` → `安全性設定` → `帳戶原則` → `密碼原則`。
 4. 預設值如圖：`密碼必須符合複雜性需求` 為 **已啟用**、`最小密碼長度` 為 7 個字元、`密碼最長使用期限` 42 天、`強制執行密碼歷程記錄` 24 個記憶的密碼。
 
@@ -34,7 +34,7 @@ OU 與群組用 **Active Directory 使用者和電腦 (ADUC)** 圖形介面建�
 
 ![密碼原則：密碼必須符合複雜性需求改為已停用](/img/users-02-gpo-complexity-off.png)
 
-6. 最小密碼長度維持預設 7 個字元即可（`IT2026@` 7 碼（剛好等於下限）、`Sales2026@` 10 碼都合規），其餘原則維持預設。關閉編輯器後在系統管理員 PowerShell 執行 `gpupdate /force`（本次輸出「電腦原則更新已成功完成」「使用者原則更新已成功完成」）。
+6. 最小密碼長度維持預設 7 個字元即可（`IT2026@` 為 7 碼，剛好等於下限；`Sales2026@` 為 10 碼，兩者皆合規），其餘原則維持預設。關閉編輯器後在系統管理員 PowerShell 執行 `gpupdate /force`（本次輸出「電腦原則更新已成功完成」「使用者原則更新已成功完成」）。
 
 ::: details 指令做法（選用）：關閉複雜性
 ```powershell
@@ -67,7 +67,7 @@ New-ADGroup -Name "SalesGroup" -GroupScope Global -GroupCategory Security -Path 
 
 ## 步驟 3：用 ADUC 手動各建立一個帳號（IT01、Sales01）
 
-### 3-1 IT01（在 OU=IT）
+### 3.1 IT01（在 OU=IT）
 
 1. 點 `OU=IT` → 右側空白處按右鍵 → **新增(N)** → **使用者**。
 2. **新增物件 - 使用者** 視窗顯示「建立在: tyai.com.tw/TYAI/IT」。名字(F) 輸入 `IT01`（全名(A) 自動帶成 `IT01`），使用者登入名稱(U) 輸入 `IT01`，網域為 `@tyai.com.tw` → **下一步(N)**。
@@ -86,7 +86,7 @@ New-ADGroup -Name "SalesGroup" -GroupScope Global -GroupCategory Security -Path 
 
 ![IT01 內容的隸屬於分頁：已加入 ITGroup（tyai.com.tw/TYAI/IT）](/img/users-08-it01-group.png)
 
-### 3-2 Sales01（在 OU=Sales）
+### 3.2 Sales01（在 OU=Sales）
 
 7. 點 `OU=Sales` → 右側空白處按右鍵 → **新增(N)** → **使用者**。
 8. 名字(F) 輸入 `Sales01`（全名自動 `Sales01`），使用者登入名稱(U) 輸入 `Sales01` → **下一步(N)**。
@@ -138,7 +138,7 @@ foreach ($x in $L) {
 
 ![ITGroup 內容的成員分頁捲到底：IT38–IT50](/img/users-16-itgroup-members-end.png)
 
-5. 雙擊 `SalesGroup` → **成員** 分頁：清單 `Sales01` 起，捲到底可見 `Sales99` 等（`Sales100` 依字母排序夾在 `Sales10` 後）；來源都在 `tyai.com.tw/TYAI/Sales`。
+5. 雙擊 `SalesGroup` → **成員** 分頁：清單從 `Sales01` 起，捲到底可見 `Sales99` 等（`Sales100` 依字母排序夾在 `Sales10` 後）；來源都在 `tyai.com.tw/TYAI/Sales`。
 
 ![SalesGroup 內容的成員分頁：Sales01 起，來源 tyai.com.tw/TYAI/Sales](/img/users-17-salesgroup-members.png)
 
@@ -218,7 +218,7 @@ Sales20 同理（`OU=Sales`、`Sales20@tyai.com.tw`、密碼 `Sales2026@`、群�
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
 | 帳號變成 `IT1` | 未用 `{0:D2}` 補零 | 重新建立或以 `Rename-ADObject` 更名 |
-| 建立到一半失敗 | 未先關閉密碼複雜性 | 回步驟 1 關閉原則再修復殘留帳號 |
+| 建立到一半失敗 | 未先關閉密碼複雜性 | 回到步驟 1 關閉原則，再修復殘留帳號 |
 | 群組成員數不對 | 迴圈 `Add-ADGroupMember` 沒跑完 | 重新執行或逐一加入 |
 | 密碼原則關閉失敗 | 改到錯誤的 GPO | 確認改的是 Default Domain Policy 的密碼原則，再 `gpupdate /force` |
 | ADUC 看不到新建的 148 個帳號 | 畫面未重新整理 | 在右側清單按 `F5` |

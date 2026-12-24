@@ -4,9 +4,9 @@
 第 4、6、8 項的前置作業：考場沒有對外網路時，`dnf` 連不到映像站。用 [線上章](/guide/linux-rpm) 備好的套件庫交給 Fedora-01，**完全離線**安裝 `mod_ssl` 等套件。
 :::
 
-> **115 狀態：已用 115 實驗室重做（2026-12-23；2026-12-24 以新 60 GB VDI 重建 Fedora-01 後完整重測成功）。** 本章主線是「人坐在考場機器前」的操作：Host-01 的檔案總管、VirtualBox 設定視窗、GNOME 網路開關與 Fedora 終端機；115 實驗室沒有使用 ssh/scp。實驗室裡 Host-01 本身是 Proxmox VM 125，所以把 ISO 掛到 Host-01 的動作是透過 Proxmox API 掛在 VM 125 的空光碟槽；考場若 Host-01 是實體機，改用 VirtualBox 儲存裝置或實體光碟機即可，後續步驟相同。
+> **115 狀態：已用 115 實驗室重做（2026-12-23；2026-12-24 以新 60 GB VDI 重建 Fedora-01 後完整重測成功）。** 本章主線是「人坐在考場機器前」的操作：Host-01 的檔案總管、VirtualBox 設定視窗、GNOME 網路開關與 Fedora 終端機；115 實驗室沒有使用 ssh/scp。實驗室裡 Host-01 本身是 Proxmox VM 125，所以把 ISO 掛到 Host-01 的動作是透過 Proxmox API 掛在 VM 125 的空光碟槽；考場上 Host-01 是實體機，套件庫用 USB 隨身碟帶入（見第 1 節）；若要用光碟，改用 VirtualBox 儲存裝置或實體光碟機即可，後續步驟相同。
 >
-> **2026-12-24 重建後結果：** 新 VDI 搭配 VirtualBox「使用主機 I/O 快取」、Fedora-01 3072 MB、VM 125 12 GB 後，依本章步驟在 GNOME 關閉 Wired 網路（`Eth0` 只剩 `UP` 無 IPv4）、以 `/tmp/rpm-repo` 符號連結修正 ISO 長檔名問題、先不加 `--allowerasing` 確認出現 `conflicting requests`，再加 `-y --allowerasing` 交易 40/40 完成 `Complete!`。`httpd -v` 為 Apache/2.4.69、`/usr/bin/htpasswd` 存在、`rpm -q mod_ssl` 為 2.4.69，`rpm -qa | grep -E '^httpd|^mod_ssl'` 無重複版本；之後由 GNOME 重新開啟 Wired，`Eth0` 恢復 `139.223.1.100/24`。先前 2026-12-23/24 舊 VDI 的 btrfs I/O error 是實驗室 RAM 不足與慢碟造成的環境問題，紀錄保留在本節下方 details 供排查參考，考場實體機不會如此。
+> **2026-12-24 重建後結果：** 新 VDI 搭配 VirtualBox「使用主機 I/O 快取」、Fedora-01 3072 MB、VM 125 12 GB 後，依本章步驟在 GNOME 關閉 Wired 網路（`Eth0` 只剩 `UP` 無 IPv4）、以 `/tmp/rpm-repo` 符號連結修正 ISO 長檔名問題、先不加 `--allowerasing` 確認出現 `conflicting requests`，再加 `-y --allowerasing` 交易 40/40 完成 `Complete!`。`httpd -v` 為 Apache/2.4.69、`/usr/bin/htpasswd` 存在、`rpm -q mod_ssl` 為 2.4.69，`rpm -qa | grep -E '^httpd|^mod_ssl'` 無重複版本；之後由 GNOME 重新開啟 Wired，`Eth0` 恢復 `139.223.1.100/24`。先前 2026-12-23/24 舊 VDI 的 btrfs I/O error 是實驗室 RAM 不足與慢碟造成的環境問題，紀錄保留在本章下方折疊區塊供排解參考，考場實體機不會遇到這種情況。
 
 ## 1. 把套件庫交給 Host-01
 
@@ -43,7 +43,7 @@ Fedora-01 可在執行中設定共用資料夾，不必關機：
 
 ## 3. 在 Fedora-01 掛載共用資料夾
 
-在 Fedora-01 開啟終端機（2026-12-24 重建後以桌面 GNOME 終端機 Ptyxis 操作；115 第一次在舊 VDI 曾用 TTY2 文字終端，指令相同）：
+在 Fedora-01 開啟終端機（2026-12-24 重建後以桌面 GNOME 終端機 Ptyxis 操作；115 第一次在舊 VDI 曾用 TTY2 文字終端機，指令相同）：
 
 ```bash
 sudo mkdir -p /mnt/rpms
@@ -72,8 +72,8 @@ ls /mnt/rpms | wc -l
 ### 4.1 用 GNOME 右上角開關中斷網路
 
 1. 點 GNOME 桌面右上角系統列（電源/音量圖示）開啟快速設定。
-2. 點 **Wired** 按鈕把它關掉（按鈕變灰色、圖示出現叉號；2026-12-24 重建後重測相同）。
-3. 在終端機確認網路已中斷：`ip -br addr show Eth0` 只剩 `UP`、沒有 IPv4 位址（仍為 `nmcli networking` enabled，但 Wired 連線已停用；2026-12-24 重建後實測 `nmcli -f DEVICE,STATE,CONNECTION device` 顯示 `Eth0 disconnected`、`lo connected (externally)`）。
+2. 點選 **Wired** 按鈕將它關閉（按鈕變灰色、圖示出現叉號；2026-12-24 重建後重測相同）。
+3. 在終端機確認網路已中斷：`ip -br addr show Eth0` 只剩 `UP`、沒有 IPv4 位址（`nmcli networking` 仍為 enabled，但 Wired 連線已停用；2026-12-24 重建後實測 `nmcli -f DEVICE,STATE,CONNECTION device` 顯示 `Eth0 disconnected`、`lo connected (externally)`）。
 4. 要恢復網路時再開快速設定點 **Wired**；115 重建後曾出現 **Wired Connections** 子選單（含 **Connect** 按鈕），再點 Wired／Connect 直到按鈕變回藍色，並以 `ip -br addr show Eth0` 確認恢復 `139.223.1.100/24`（2026-12-24 實測恢復成功）。
 
 ![115 GNOME 快速設定：Wired 已關閉（灰色）](/img/linux-rpm-offline-05-network-off.png)
@@ -119,7 +119,7 @@ policycoreutils-python-utils-3.9-5.fc43.noarch
 >>> Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/2dd8a3da77cc76e7b3ed350e187d5d98487e7dbdb4082cde0e32350e24123.zst
 ```
 
-原因是 `repomd.xml` 內參照的檔名是 `repodata/2dd8...24123c7e-primary.xml.zst`（長檔名），但 ISO 內的 `repodata` 檔案被截成 64 字元左右的 `2dd8...24123.zst`。**這是 115 實驗室把先前備妥的 repo 以 ISO 搬運時的 artifact**：考場依 [線上章](/guide/linux-rpm) 第 2 節用 `xorriso -joliet-long` 製作，或用章節的方法 B 把資料夾直接複製到 USB 隨身碟（FAT32／exFAT／NTFS 正常保留長檔名），就不會有這個問題；115 重建新 VDI 後再次遇到同樣的截短，依下面符號連結步驟修正後 dnf 就讀得到（新系統 `/tmp` 是空的，必須重做一次）。`ls -l /mnt/rpms/repodata` 只看到截短的檔名。處置：在 Fedora 本機建立 `/tmp/rpm-repo`，把 RPM 與 repodata 以符號連結指向唯讀的 `/mnt/rpms`，並依 `repomd.xml` 的長檔名建立 repodata 連結（不用複製 663 MB 的 RPM）。
+原因是 `repomd.xml` 內參照的檔名是 `repodata/2dd8...24123c7e-primary.xml.zst`（長檔名），但 ISO 內的 `repodata` 檔案被截成 64 字元左右的 `2dd8...24123.zst`。**這是 115 實驗室把先前備妥的套件庫以 ISO 搬運時產生的問題**：考場依 [線上章](/guide/linux-rpm) 第 2 節用 `xorriso -joliet-long` 製作，或用章節的方法 B 把資料夾直接複製到 USB 隨身碟（FAT32／exFAT／NTFS 正常保留長檔名），就不會有這個問題；115 重建新 VDI 後再次遇到同樣的截短，依下面符號連結步驟修正後 dnf 就讀得到（新系統 `/tmp` 是空的，必須重做一次）。`ls -l /mnt/rpms/repodata` 只看到截短的檔名。處置：在 Fedora 本機建立 `/tmp/rpm-repo`，把 RPM 與 repodata 以符號連結指向唯讀的 `/mnt/rpms`，並依 `repomd.xml` 的長檔名建立 repodata 連結（不用複製 663 MB 的 RPM）。
 
 ```bash
 mkdir -p /tmp/rpm-repo/repodata
@@ -161,7 +161,7 @@ Problem: package pcre2-10.47-1.fc43.x86_64 from offline requires pcre2-syntax = 
 
 ![115 新 VDI：不加 --allowerasing 時 dnf 顯示 conflicting requests（2026-12-24）](/img/linux-rpm-offline-12-dnf-conflict.png)
 
-所以照本章規則加上 `--allowerasing`；115 重建後實際執行的指令加上 `-y`（先前在文字終端曾因金鑰匯入提示按到預設 N 而 Signature verification failed，加 `-y` 最保險；在 GNOME 終端機也可不加 `-y` 互動回答 `y`）：
+所以照本章規則加上 `--allowerasing`；115 重建後實際執行的指令加上 `-y`（先前在文字終端機曾因金鑰匯入提示按到預設 N，導致 Signature verification failed，加 `-y` 最保險；在 GNOME 終端機也可不加 `-y` 互動回答 `y`）：
 
 ```bash
 sudo dnf install -y --allowerasing --repofrompath=offline,/tmp/rpm-repo --repo=offline --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 mod_ssl
@@ -178,7 +178,7 @@ Total size of inbound packages is 2 MiB. Need to download 2 MiB.
 After this operation, 160 MiB will be freed (install 6 MiB, remove 166 MiB).
 ```
 
-若在文字終端操作，dnf 還會問是否匯入 Fedora 金鑰（畫面上為 `Importing OpenPGP key 0x31645531`、`Is this ok [y/N]:`）；要回答 `y`（或加 `-y`），若按 Enter 接受預設 N 會得到 `Transaction failed: Signature verification failed.`（115 實驗室第一次在文字終端因看不到最底行而按到預設值，重跑加 `-y` 才完成）。
+若在文字終端機操作，dnf 還會問是否匯入 Fedora 金鑰（畫面上為 `Importing OpenPGP key 0x31645531`、`Is this ok [y/N]:`）；要回答 `y`（或加 `-y`），若按 Enter 接受預設 N 會得到 `Transaction failed: Signature verification failed.`（115 實驗室第一次在文字終端機因看不到最底行而按到預設值，重跑加 `-y` 才完成）。
 
 2026-12-24 重建後這筆交易實際跑完 40/40 步驟並顯示 `Complete!`：
 
@@ -227,7 +227,7 @@ mod_ssl-2.4.69-1.fc43.x86_64
 ![115 新 VDI：rpm -q、httpd -v、command -v htpasswd、rpm -qa 無重複版本（2026-12-24）](/img/linux-rpm-offline-14-rpm-verified.png)
 
 ::: details 實驗室先前失敗紀錄（lab-only，已由重建新 VDI 解決）
-舊 VDI 在 2026-12-23/24 因實驗室 VM 125 記憶體不足（8 GB 下 Fedora-01 給了 5120 MB）與慢碟發生 btrfs I/O error 轉唯讀，離線交易中斷留下新舊 RPM 並存（`httpd-2.4.64` + `2.4.69`、`httpd-tools` 同）；當時 `/usr/sbin/httpd -v` 與 `command -v htpasswd` 未完成。2026-12-24 以新 60 GB VDI 搭配 VirtualBox「使用主機 I/O 快取」重裝 Fedora-01（3072 MB 正常使用、VM 125 12 GB）後，上述交易與驗證一次完成；舊紀錄截圖保留如下供排查參考，考場正常磁碟不應遇到。
+舊 VDI 在 2026-12-23/24 因實驗室 VM 125 記憶體不足（8 GB 下 Fedora-01 給了 5120 MB）與慢碟發生 btrfs I/O error 轉唯讀，離線交易中斷留下新舊 RPM 並存（`httpd-2.4.64` + `2.4.69`、`httpd-tools` 同）；當時 `/usr/sbin/httpd -v` 與 `command -v htpasswd` 未完成。2026-12-24 以新 60 GB VDI 搭配 VirtualBox「使用主機 I/O 快取」重裝 Fedora-01（3072 MB 正常使用、VM 125 12 GB）後，上述交易與驗證一次完成；舊紀錄截圖保留如下供排解參考，考場正常磁碟不應遇到。
 
 ![115 舊 VDI：btrfs I/O error 後 remount 唯讀（lab-only 環境問題）](/img/linux-rpm-offline-08-btrfs-ro.png)
 
@@ -250,8 +250,8 @@ mod_ssl-2.4.69-1.fc43.x86_64
 | Host-01 看得到空的光碟機 G: | Proxmox IDE 熱插不支援，ISO 沒出現 | 改掛到 SATA 空槽（如 SATA1），檔案總管按 F5 |
 | VirtualBox 錯誤 `Shared folder path ... is not absolute` | 路徑欄出現 `D:\\rpm-repo` 雙反斜線或設定未存檔 | 修正成單一反斜線、確認最外層「確定」；用 `showvminfo` 確認 |
 | `mount: /mnt/rpms: special device rpms does not exist` | 共用資料夾沒存進 VM 設定 | 回 VirtualBox 設定重新加入並存檔 |
-| `Curl error (37): Could not read a file:// file` | ISO 的 repodata 長檔名被截短（115 實驗室以既有 ISO 搬運 repo 的 artifact；考場用 USB 或 `-joliet-long` ISO 不會遇到） | 用 `-joliet-long` 重建 ISO／改用 USB 複製，或如第 5 節用本機符號連結修正檔名 |
+| `Curl error (37): Could not read a file:// file` | ISO 的 repodata 長檔名被截短（115 實驗室以既有 ISO 搬運套件庫時產生的問題；考場用 USB 或 `-joliet-long` ISO 不會遇到） | 用 `-joliet-long` 重建 ISO／改用 USB 複製，或如第 5 節用本機符號連結修正檔名 |
 | `Problem: conflicting requests` | 離線套件庫版本比安裝的系統新 | 加 `--allowerasing`（先看交易摘要） |
 | `Signature verification failed` | 金鑰匯入提示按了預設 N | 重跑並回答 `y`（或加 `-y`） |
 | `error: can't create transaction lock on .../.rpm.lock (Success)` 且 `rm` 回 `Read-only file system` | btrfs 裝置 barrier I/O failure 後核心已把 `/` 強制 remount 成唯讀（115 舊 VDI lab-only；重建新 VDI 並開主機 I/O 快取後未再發生） | 看 `dmesg \| grep -i btrfs`、`findmnt /`；停止交易並備份/重建 VM 磁碟（115 以新 VDI +「使用主機 I/O 快取」重測成功），不要在唯讀狀態修 RPM |
-| GNOME Wired 關閉後仍可 `nmcli networking` 顯示 enabled | `nmcli networking` 是全域無線/網路總開關，Wired 裝置停用不會改它 | 用 `ip -br addr show Eth0` 確認已無 IP；要恢復時再點 Wired（可能出現 Wired Connections 子選單按 Connect）並確認 IP 回到 `139.223.1.100/24` |
+| GNOME Wired 關閉後，`nmcli networking` 仍顯示 enabled | `nmcli networking` 是全域無線/網路總開關，Wired 裝置停用不會改它 | 用 `ip -br addr show Eth0` 確認已無 IP；要恢復時再點 Wired（可能出現 Wired Connections 子選單按 Connect）並確認 IP 回到 `139.223.1.100/24` |

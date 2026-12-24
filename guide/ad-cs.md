@@ -5,19 +5,19 @@
 :::
 
 ::: tip 本章操作方式
-115 版以 **伺服器管理員「新增角色及功能」** 加裝 AD CS，再用旗標的 **「設定目的伺服器上的 Active Directory 憑證服務」** 精靈建立企業根 CA `TYAI-Root-CA`；以 **憑證範本主控台** 建立遠端服務範本 `RemoteService` 並在 CA 啟用；用 `certlm.msc` 匯出根 CA 到 `C:\certs\ca.cer`；最後在 **Default Domain Policy** 匯入根 CA，讓所有網域電腦自動信任。本章步驟 1～4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證申請待 IIS／Fedora 章節實測（標示未實測）。
+115 版以 **伺服器管理員「新增角色及功能」** 加裝 AD CS，再用上方旗幟圖示的 **「設定目的伺服器上的 Active Directory 憑證服務」** 精靈建立企業根 CA `TYAI-Root-CA`；以 **憑證範本主控台** 建立遠端服務範本 `RemoteService` 並在 CA 啟用；用 `certlm.msc` 匯出根 CA 到 `C:\certs\ca.cer`；最後在 **Default Domain Policy** 匯入根 CA，讓所有網域電腦自動信任。本章步驟 1–4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證申請待 IIS／Fedora 章節實測（標示未實測）。
 :::
 
 ## 前提
 
-- 已依 [AD DS 章](/guide/ad-ds) 完成網域控制站升級（**切勿在升級 DC 前安裝 AD CS**，否則升級會失敗「已安裝憑證伺服器」）。
+- 已依 [AD DS 章](/guide/ad-ds) 完成網域控制站升級（**切勿在升級 DC 前安裝 AD CS**，否則升級會失敗並顯示「已安裝憑證伺服器」）。
 - 以 `TYAI\Administrator` 登入。
 
 ## 步驟 1：用「新增角色及功能」安裝 AD CS
 
 1. 伺服器管理員 → **管理(M)** → **新增角色及功能(A)**。
-2. 「開始之前」下一步；「安裝類型」維持 **角色型或功能型安裝** → 下一步；「伺服器選擇」確認 `Host-01.tyai.com.tw` → 下一步。
-3. 「伺服器角色」勾選 **Active Directory 憑證服務**，跳出「新增 Active Directory 憑證服務 所需的功能?」按 **新增功能** → 下一步。
+2. 「開始之前」按 **下一步**；「安裝類型」維持 **角色型或功能型安裝** → 下一步；「伺服器選擇」確認 `Host-01.tyai.com.tw` → 下一步。
+3. 「伺服器角色」勾選 **Active Directory 憑證服務**，跳出「新增 Active Directory 憑證服務 所需的功能?」時按 **新增功能** → 下一步。
 4. 「功能」頁直接下一步；「AD CS」說明頁下一步。
 5. 「角色服務」頁勾選：
    - **憑證授權單位**（CA 本體）
@@ -32,7 +32,7 @@
 
 ## 步驟 2：用設定精靈建立企業根 CA
 
-1. 點伺服器管理員上方 **旗幟** → **設定目的伺服器上的 Active Directory 憑證服務**。
+1. 點選伺服器管理員上方的 **旗幟圖示** → **設定目的伺服器上的 Active Directory 憑證服務**。
 2. 「認證」頁確認 `TYAI\Administrator` → 下一步。
 3. 「角色服務」勾選 **憑證授權單位** 與 **憑證授權單位網頁註冊** → 下一步。
 4. 「安裝類型」選 **企業 CA(E)**（已在網域中，預設已選）→ 下一步。
@@ -85,7 +85,7 @@ CA 的 **憑證範本** 資料夾預設已啟用 **Web 伺服器**（使用目�
    - 有效期間維持預設 **2 年**
 4. 按 **確定**，清單最下方出現 `RemoteService`（版本 100.2、使用目的 伺服器驗證）。
 5. 回到 **憑證授權單位** 主控台，對 **憑證範本** 按右鍵 → **新增(N)** → **要發出的憑證範本(T)**。
-6. 在「啟用憑證範本」清單選取 `RemoteService` → **確定**； **憑證範本** 清單應同時看到 `RemoteService` 與 **Web 伺服器**。
+6. 在「啟用憑證範本」清單選取 `RemoteService` → **確定**；**憑證範本** 清單應同時看到 `RemoteService` 與 **Web 伺服器**。
 
 ![憑證授權單位 → 憑證範本：已啟用 RemoteService 與 Web 伺服器](/img/ad-cs-09-templates.png)
 
@@ -99,13 +99,13 @@ CA 的 **憑證範本** 資料夾預設已啟用 **Web 伺服器**（使用目�
 
 ## 步驟 4：匯出根 CA 憑證到 `C:\certs\ca.cer`
 
-Fedora-01 不在網域，需要拿到根 CA 檔案（Domain 電腦則由步驟 6 的 GPO 自動取得）。
+Fedora-01 不在網域，需要拿到根 CA 檔案（網域電腦則由步驟 6 的 GPO 自動取得）。
 
 1. 開始按鈕 → 搜尋 `certlm.msc` → Enter 開啟 **certlm - [憑證 - 本機電腦]**。
 2. 左側展開 **憑證 - 本機電腦** → **受信任的根憑證授權單位** → **憑證**。
 3. 對清單中的 **TYAI-Root-CA** 按右鍵 → **所有工作(K)** → **匯出(E)…**。
 4. 憑證匯出精靈：下一步 → 選 **Base-64 編碼 X.509 (.CER)(S)** → 下一步。
-5. 按 **瀏覽(R)…** → 在另存新檔對話框的「檔案名稱」欄輸入 `C:\` 後 Enter → 按 **新增資料夾** 建立 `certs`（若已存在可略過）→ 進入 `certs` → 檔名輸入 `ca.cer` → **存檔(S)**。
+5. 按 **瀏覽(R)…** → 在另存新檔對話框的「檔案名稱」欄輸入 `C:\` 後按 Enter → 按 **新增資料夾** 建立 `certs`（若已存在可略過）→ 進入 `certs` → 檔名輸入 `ca.cer` → **存檔(S)**。
 6. 回到精靈確認檔名 `C:\certs\ca.cer` → 下一步 → **完成(F)** → 顯示「匯出成功」按 **確定**。
 7. 確認 `C:\certs\ca.cer` 存在（可用檔案總管查看）。
 
@@ -121,7 +121,7 @@ IIS 管理員的「建立網域憑證」精靈只能輸入一般名稱（CN）�
 
 ### 5.1 建立請求檔 `C:\req.inf`
 
-以記事本（或 PowerShell `@'...'@ | Set-Content`）建立下列內容存成 `C:\req.inf`：
+以記事本（或 PowerShell `@'...'@ | Set-Content`）建立下列內容並存成 `C:\req.inf`：
 
 ```ini
 [NewRequest]
@@ -225,7 +225,7 @@ Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -match 'TYAI-Root-C
 | --- | --- | --- |
 | 設定精靈找不到「企業」選項 | 尚未升級為 DC | 先完成 AD DS 升級 |
 | 升級 DC 失敗：已安裝憑證伺服器 | 先裝了 AD CS | 移除 AD CS 角色後重新升級 |
-| 瀏覽 HTTPS 出現憑證警告 | 用戶端不信任根 CA 或 SAN 缺 | 確認 Default Domain Policy 已匯入根 CA 並執行 `gpupdate /force`；確認請求檔的 `2.5.29.17` SAN |
+| 瀏覽 HTTPS 出現憑證警告 | 用戶端不信任根 CA 或缺少 SAN | 確認 Default Domain Policy 已匯入根 CA 並執行 `gpupdate /force`；確認請求檔的 `2.5.29.17` SAN |
 | `certreq -submit` 找不到 CA | `-config` 主機或 CA 名稱錯 | 先 `certutil -ping` 看 CA 名稱，主機可用 `Host-01` |
 | 憑證授權單位主控台顯示紅色停止 | CA 尚未啟動 | 對 CA 按右鍵 → 所有工作 → 啟動 |
 | 網域電腦看不到 TYAI-Root-CA | 尚未套用 GPO | 用戶端 `gpupdate /force` 後重開，或檢查 Default Domain Policy → 受信任的根憑證授權單位 |

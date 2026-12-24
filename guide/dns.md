@@ -36,7 +36,7 @@ AD DS 升級時已自動安裝 DNS 並建立 `tyai.com.tw` AD 整合區域；本
 ## 步驟 3：新增 `internal` 主機記錄
 
 1. 名稱欄改輸入 `internal`，IP 位址改輸入 `139.223.1.100`。
-2. 按 **新增主機(A)** → 出現「主機記錄已建立」按 **確定**。
+2. 按 **新增主機(A)** → 出現「主機記錄已建立」提示後按 **確定**。
 3. 按 **完成** 關閉對話框。
 
 ![DNS 新增主機：名稱 internal、IP 位址 139.223.1.100](/img/dns-02-add-internal.png)
@@ -74,9 +74,9 @@ nslookup internal.tyai.com.tw
 DNS Server 預設監聽所有介面，但 Windows Defender 防火牆可能要允許來自 WAN 的 53 埠。若 NB-01（139.223.1.200）查 DNS 逾時，在 Host-01 開 **具有進階安全性的 Windows Defender 防火牆**：
 
 1. 伺服器管理員 → **工具(T)** → **具有進階安全性的 Windows Defender 防火牆**（或執行 `wf.msc`）。
-2. 左側點 **輸入規則(Inbound Rules)**。
-3. 找現有的 **DNS Server (TCP-In)** 與 **DNS Server (UDP-In)**（或 **DNS (TCP-In)**／**DNS (UDP-In)**），對它按右鍵 → **啟用規則(E)**。
-4. 若清單沒有 DNS 規則，右側 **新增規則(N)…** → 類型 **連接埠(O)** → TCP → 特定本機連接埠 `53` → 允許連線 → 名稱 `DNS-TCP-In` → 完成；再重複一次 UDP `53` 命名 `DNS-UDP-In`。
+2. 左側點選 **輸入規則**（Inbound Rules）。
+3. 找到現有的 **DNS Server (TCP-In)** 與 **DNS Server (UDP-In)**（或 **DNS (TCP-In)**／**DNS (UDP-In)**），對它按右鍵 → **啟用規則(E)**。
+4. 若清單沒有 DNS 規則，點選右側 **新增規則(N)…** → 規則類型選 **連接埠(O)** → TCP → 特定本機連接埠 `53` → 允許連線 → 名稱 `DNS-TCP-In` → 完成；再重複一次 UDP `53`，命名為 `DNS-UDP-In`。
 
 ::: tip 115 實測
 本實驗機安裝 DNS 角色後已可從 Host 本機解析；WAN 側 NB-01 查詢在後續跨機測試確認（若防火牆規則不存在，用上述新增規則）。114 年實測 DNS 角色不會自動建立 World Wide Web Services 規則，DNS 則需自行確認。
