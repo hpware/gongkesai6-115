@@ -33,17 +33,9 @@ export default defineConfig({
     outline: { level: [2, 3], label: '本頁目錄' },
     nav: [
       { text: '首頁', link: '/' },
-      { text: '開始閱讀', link: '/guide/exam' }
+      { text: '開始閱讀', link: '/guide/install' }
     ],
     sidebar: [
-      {
-        text: '試題與策略',
-        items: [
-          { text: '試題解析與評分表', link: '/guide/exam' },
-          { text: '桌上型電腦硬體拆裝', link: '/guide/hardware' },
-          { text: '網路架構與布線', link: '/guide/network-wiring' }
-        ]
-      },
       {
         text: 'Windows Server 2022（Host-xx）',
         items: [

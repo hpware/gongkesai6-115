@@ -4,20 +4,16 @@ layout: home
 hero:
   name: 電腦修護 · 第一站
   text: Windows Server 2022 與用戶端實作指南
-  tagline: 115 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種。涵蓋試題解析、Windows Server 2022 安裝、tyai.com.tw 網域、企業根 CA、HTTPS 網站、帳號、DHCP、VirtualBox、Fedora-xx、WK-xx 與 NB-xx 設定。
+  tagline: 115 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種。涵蓋 Windows Server 2022 安裝、tyai.com.tw 網域、企業根 CA、HTTPS 網站、帳號、DHCP、VirtualBox、Fedora-xx、WK-xx 與 NB-xx 設定。
   actions:
     - theme: brand
-      text: 從試題解析開始
-      link: /guide/exam
-    - theme: alt
-      text: 直接看安裝
+      text: 開始安裝
       link: /guide/install
+    - theme: alt
+      text: GitHub 原始碼
+      link: https://github.com/hpware/gongkesai6-115
 
 features:
-  - title: 試題解析與配分
-    details: "115 第一站 210 分鐘、評分表第 1–10 項配分、全部機器名稱與 IP／磁碟／帳號參數，以及試題模糊處的本指南解讀。"
-    link: /guide/exam
-    linkText: 看試題解析
   - title: 安裝 Windows Server 2022（Host-xx）
     details: "從 zh-TW 安裝媒體開機、版本選擇，以圖形介面分割 C: 100 GB 與 D: 其餘空間（VMachine），到 Administrator 密碼 Skills@2026。"
     link: /guide/install
@@ -47,8 +43,6 @@ features:
 
 | 你的狀況 | 建議起點 |
 | --- | --- |
-| 先看懂整份試題、配分與參數 | [試題解析與評分表](/guide/exam) |
-| 練習硬體拆裝或網路布線（未實測） | [桌上型電腦硬體拆裝](/guide/hardware)、[網路架構與布線](/guide/network-wiring) |
 | 第一次接觸這個職種 | [安裝作業系統](/guide/install) |
 | 要在家練習，但不想考場才發現缺套件 | [RPM 套件（一）線上：下載](/guide/linux-rpm)，再看 [（二）離線：安裝](/guide/linux-rpm-offline) |
 | 已會安裝，想補網域與憑證 | [Active Directory 網域服務](/guide/ad-ds) |
