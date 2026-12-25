@@ -90,7 +90,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 
 ![Fedora-01 新增虛擬機器精靈：名稱與作業系統](/img/virtualbox-10-fedora-wizard.png)
 
-**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 設 `2048 MB`、**CPU 數量(N)** 設 `2`。試題未規定記憶體；本實驗機 Host-01（Proxmox VM 125 已調高為 12 GB）一次只開一台，Fedora-01 安裝時調為 4096 MB、完成後正常使用 3072 MB，WK-01 用 3072 MB（見 [Linux 章](/guide/linux)）。若實驗機記憶體充足可維持 4096 MB（114 年用 4096 MB）。
+**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 設 `2048 MB`、**CPU 數量(N)** 設 `2`。試題未規定記憶體；本實驗機 Host-01（Proxmox VM 125 已調高為 12 GB）一次只開一台，Fedora-01 安裝時調為 4096 MB、完成後正常使用 3072 MB，WK-01 用 4096 MB（Windows 11 要求至少 4 GB；見 [WK 章](/guide/wk)）。若實驗機記憶體充足可維持 4096 MB（114 年用 4096 MB）。
 
 **步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、硬碟檔位置 `D:\VMachine\Fedora-01\Fedora-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、**不勾選** **預先配置完整大小(F)**（動態配置），**磁碟大小(I)** 輸入 `60`（顯示 `60 GB`；若輸入 `60.00` 變成 `6000 GB`，重新全選欄位輸入 `60`）。
 
@@ -128,7 +128,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 ![Fedora-01 設定完成後的詳細資料](/img/virtualbox-13-fedora-details.png)
 
 ::: warning 巢狀虛擬化與磁碟速度（114 年實測、115 年記憶體調整）
-在 Proxmox 內的 VirtualBox 安裝 Fedora 43 Live 未裝 Guest Additions 時，`VMSVGA` 會造成 `gnome-shell` 反覆重啟（vmwgfx 錯誤），改用 `VBoxVGA` 128 MB 才穩定；114 年把記憶體由 2048 拉到 4096 MB 也讓安裝程式較不卡。115 初期 Host-01（Proxmox VM 125）只有 8 GB RAM，2026-12-24 已調高為 12 GB；Fedora-01 建立時 2048 MB，安裝時 4096 MB（SATA 控制器勾 **使用主機 I/O 快取**）、正常使用 3072 MB，WK-01 用 3072 MB，且一次只開一台；磁碟正常時 Fedora 約 15 分鐘可裝完（114 年 12 月曾因磁碟寫入僅約 0.2 MB/s 停在軟體安裝超過一小時而中止）。115 本輪的安裝結果見 [Fedora 章](/guide/linux) 實測摘要。
+在 Proxmox 內的 VirtualBox 安裝 Fedora 43 Live 未裝 Guest Additions 時，`VMSVGA` 會造成 `gnome-shell` 反覆重啟（vmwgfx 錯誤），改用 `VBoxVGA` 128 MB 才穩定；114 年把記憶體由 2048 拉到 4096 MB 也讓安裝程式較不卡。115 初期 Host-01（Proxmox VM 125）只有 8 GB RAM，2026-12-24 已調高為 12 GB；Fedora-01 建立時 2048 MB，安裝時 4096 MB（SATA 控制器勾 **使用主機 I/O 快取**）、正常使用 3072 MB，WK-01 用 4096 MB，且一次只開一台；磁碟正常時 Fedora 約 15 分鐘可裝完（114 年 12 月曾因磁碟寫入僅約 0.2 MB/s 停在軟體安裝超過一小時而中止）。115 本輪的安裝結果見 [Fedora 章](/guide/linux) 實測摘要。
 :::
 
 ### 使用指令建立
@@ -191,15 +191,15 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 **步驟 1**：按 **新增(N)**，在 **VM 名稱(N)** 輸入 `WK-01`；**OS 類型** `Microsoft Windows`、**OS 版本** `Windows 11 (64-bit)`，**VM 資料夾(F)** `D:\VMachine`。
 
-**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 由預設 4096 MB 改為 `3072 MB`（試題未規定；本實驗機一次只開一台），**CPU 數量(N)** `2`，維持預設勾選 **使用 EFI(E)**（TPM 類型 2.0，Win11 安裝精靈預設）。
+**步驟 2**：展開 **指定虛擬硬體(A)**，**基礎記憶體(M)** 維持預設 `4096 MB`（試題未規定；115 初次建立時曾改成 3072 MB，但 Windows 11 安裝程式顯示 `This PC can't run Windows 11`，回到設定改為 4096 MB 才能安裝，見 [WK 章](/guide/wk)），**CPU 數量(N)** `2`，維持預設勾選 **使用 EFI(E)**（TPM 類型 2.0，Win11 安裝精靈預設）。
 
-![WK-01 虛擬硬體：3072 MB、2 CPU、EFI](/img/virtualbox-15-wk-hardware.png)
+![WK-01 虛擬硬體：115 建立時畫面為 3072 MB、2 CPU、EFI；之後依 WK 章改為 4096 MB](/img/virtualbox-15-wk-hardware.png)
 
 **步驟 3**：展開 **指定虛擬硬碟(K)**，維持 **新建虛擬硬碟(C)**、位置 `D:\VMachine\WK-01\WK-01.vdi`、格式 `VDI (VirtualBox 磁碟映像)`、動態配置（不勾 **預先配置完整大小(F)**）；**磁碟大小(I)** 由預設 80.00 GB 改為 `120`（顯示 `120 GB`；若小數點導致數字跑掉，請重新全選欄位再輸入 `120`）。
 
 ![WK-01 虛擬硬碟：D:\VMachine\WK-01\WK-01.vdi、120 GB、VDI](/img/virtualbox-14-wk-disk-120gb.png)
 
-**步驟 4**：按 **完成(F)** 建立；管理員詳細資料應顯示 `WK-01.vdi (標準, 120.00 GB)`、3072 MB、2 CPU、TPM 類型 2.0、EFI 啟用。
+**步驟 4**：按 **完成(F)** 建立；管理員詳細資料應顯示 `WK-01.vdi (標準, 120.00 GB)`、4096 MB（見 [WK 章](/guide/wk)）、2 CPU、TPM 類型 2.0、EFI 啟用。
 
 建立後選 WK-01 按 **設定(S)** 調整（VM 執行中時欄位唯讀，須先關機）：
 
@@ -233,7 +233,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 | 虛擬機名稱 | `Fedora-xx`／`WK-xx` | `Fedora-01`／`WK-01` |
 | 存放位置 | `VMachine(D:)` | 預設機器資料夾 `D:\VMachine`；兩台 `.vbox`/`.vdi` 都在 `D:\VMachine\Fedora-01`、`D:\VMachine\WK-01` |
 | 硬碟容量 | Fedora 60 GB／WK 120 GB | VDI 動態配置 `61440 MByte`（60.00 GB）／`122880 MByte`（120.00 GB） |
-| 記憶體 | 試題未規定 | Fedora-01 建立時 `2048 MB`、安裝時 `4096 MB`、正常使用 `3072 MB`（2026-12-24 重建；見 [Linux 章](/guide/linux)）；WK-01 `3072 MB`；一次只開一台 |
+| 記憶體 | 試題未規定 | Fedora-01 建立時 `2048 MB`、安裝時 `4096 MB`、正常使用 `3072 MB`（2026-12-24 重建；見 [Linux 章](/guide/linux)）；WK-01 `4096 MB`（Windows 11 最低需求；見 [WK 章](/guide/wk)）；一次只開一台 |
 | Fedora-01 網路 | 附表 A：Eth0 `139.223.1.100/24`（WAN 側） | 橋接介面卡 → WAN 實體網卡 `Intel(R) 82574L Gigabit Network Connection` |
 | WK-01 網路 | LAN 側 `172.16.1.x`，DHCP 保留 `.220` | 「僅限主機」介面卡 → `VirtualBox Host-Only Ethernet Adapter`（Host IP `172.16.1.254/24`、DHCP 已停用），Host-01 的 Windows DHCP 發放 |
 | WK-01 MAC | 保留區綁 WK-01 網卡 MAC | `08-00-27-80-37-FD`（畫面顯示 `0800278037FD`） |
@@ -246,7 +246,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 ```
 
 ```powershell
-& $vbm modifyvm "WK-01" --memory 3072 --cpus 2 --vram 128 --graphicscontroller vboxsvga --firmware efi --tpm-type 2.0 --nic1 hostonly --hostonlyadapter1 "VirtualBox Host-Only Ethernet Adapter"
+& $vbm modifyvm "WK-01" --memory 4096 --cpus 2 --vram 128 --graphicscontroller vboxsvga --firmware efi --tpm-type 2.0 --nic1 hostonly --hostonlyadapter1 "VirtualBox Host-Only Ethernet Adapter"
 ```
 
 ```powershell

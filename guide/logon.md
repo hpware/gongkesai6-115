@@ -154,8 +154,8 @@ reg query "HKLM\SOFTWARE\Policies\Microsoft\Edge" /s
 - `HKLM\SOFTWARE\Policies\Microsoft\Edge`：`HomepageLocation` = `https://www.tyai.com.tw`、`RestoreOnStartup` = `0x4`、`HomepageIsNewTabPage` = `0x0`、`ShowHomeButton` = `0x1`
 - `...\Edge\RestoreOnStartupURLs`：值 `1` = `https://www.tyai.com.tw`
 
-::: warning 未實測範圍
-115 本輪只建立到網域控制站 Host-01，WK-01 與 NB-01 尚未建立。因此以下「實際登入後看到」的效果均為 **未實測**：WK-01／NB-01 登入時不再出現全螢幕初次登入動畫、登入桌面自動開啟檔案總管、Edge 啟動後首頁真的載入 `https://www.tyai.com.tw`。Host-01 本身已確認 GPO 套用與登錄值正確；但 Host-01 是伺服器，原則說明指出伺服器不會顯示首次登入動畫。等 WK、NB 章節建好機器並加入網域後再回頭於用戶端重開機驗證。
+::: tip 115 用戶端實測（2026-12-25 WK-01）
+115 在 WK-01 加入 `tyai.com.tw` 後，以網域帳號 `TYAI\IT01`／`IT2026@` 首次登入實測：登入畫面為靜態 **Preparing Windows**，沒有全螢幕初次登入動畫（[WK 章](/guide/wk) `wk-21-preparing-windows.png`）；登入桌面後 **File Explorer** 自動開啟在 Quick access（`wk-22-explorer-auto.png`）；完成 Edge 首次啟動歡迎頁後，Edge 自動開啟 `https://www.tyai.com.tw`，顯示藍色 H3 頁面且無憑證警告（`wk-23-edge-homepage.png`）。三個原則效果在 WK-01 都已確認；NB-01（實體筆電）仍為 **未實測**（本章 notebook 說明）。
 :::
 
 ::: details 指令做法（選用）：設定 GPO 登錄值（未實測）
@@ -192,13 +192,14 @@ Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\SOFTWARE\Policies\M
 - [x] Default Domain Policy 的「在使用者登入時執行這些程式」狀態為「已啟用」，項目 `explorer.exe`（115 Host-01 已確認）
 - [x] Edge 五個原則值已寫入 Default Domain Policy 並套用到 Host-01 登錄檔（115 Host-01 已確認）
 - [x] `gpupdate /force` 電腦與使用者原則都更新成功；`gpresult /r` 顯示 Default Domain Policy 已套用（115 Host-01 已確認）
-- [ ] WK-01／NB-01 登入時沒有全螢幕初次登入動畫（未實測）
-- [ ] WK-01／NB-01 登入後自動開啟檔案總管（未實測）
-- [ ] 用戶端 Edge 開啟首頁為 `https://www.tyai.com.tw`（未實測）
+- [x] WK-01 登入時沒有全螢幕初次登入動畫（115 實測，見 [WK 章](/guide/wk)）
+- [x] WK-01 登入後自動開啟檔案總管（115 實測）
+- [ ] NB-01 登入動畫與檔案總管自動啟動（未實測）
+- [x] WK-01 Edge 首次啟動設定完成後開啟首頁 `https://www.tyai.com.tw`（115 實測，見 [WK 章](/guide/wk)）
 - [ ] 所有網域設備重新開機後仍套用同一 GPO（未實測）
 
 ## 實測紀錄
 
 - 2026-12-23 於 Host-01 操作，全部以 GUI 完成：在 `gpmc.msc` 編輯 Default Domain Policy，設定電腦設定「顯示首次登入動畫」= 已停用、使用者設定「在使用者登入時執行這些程式」= 已啟用（`explorer.exe`），以及 GPP 登錄的 Edge 五個值。
 - 實際以 PowerShell 執行 `gpupdate /force`、`gpresult /r`、`gpresult /r /scope computer` 與三行 `reg query` 核對；另在 `regedit` 逐層展開確認 Edge 與 RestoreOnStartupURLs 值。對應截圖為本章 `logon-01` 至 `logon-25`。
-- 未操作 `rsop.msc`；未重新登入或重開機；WK-01、NB-01 尚未建立，用戶端登入動畫、自動開啟檔案總管與 Edge 首頁實際效果均為未實測。
+- 未操作 `rsop.msc`；Host-01 未重新登入；WK-01 已加入網域並以 `TYAI\IT01` 首次登入實測，確認無初次登入動畫、登入自動開啟檔案總管、Edge 首頁載入 `https://www.tyai.com.tw`；NB-01 尚未建立，NB-01 的效果為未實測。
