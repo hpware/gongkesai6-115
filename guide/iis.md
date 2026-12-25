@@ -162,16 +162,16 @@ IIS 管理員 → **伺服器憑證** → 動作窗格中的 **建立網域憑�
 
 ![PowerShell Invoke-WebRequest 回傳 200](/img/iis-10-http200.png)
 
-### 在三台用戶端（115 已實測 WK-01）
+### 在三台用戶端（115 已實測 WK-01、NB-01）
 
 | 用戶端 | 方法與預期 |
 | --- | --- |
 | WK-01 | 加入網域並套用 GPO 後，開啟 Edge 首頁自動載入 `https://www.tyai.com.tw` 且無憑證警告（115 已實測，詳見 [WK 章](/guide/wk)） |
-| NB-01 | 同上，透過 Host WAN `139.223.1.1` 閘道與 DNS 連線至 `172.16.1.254`（本實驗室無實體筆電，將於 Notebook 章說明） |
+| NB-01 | 同上，透過 Host WAN `139.223.1.1` 閘道與 DNS 連線至 `172.16.1.254`（115 以 VirtualBox 的 NB-01 實測：Edge 首頁自動開啟、無憑證警告，詳見 [NB 章](/guide/notebook) 第 5 節） |
 | Fedora-01 | 將 `C:\certs\ca.cer` 匯入 `/etc/pki/ca-trust/source/anchors/` 並執行 `update-ca-trust` 後，以 `curl https://www.tyai.com.tw/` 驗證回傳 200（待 Fedora 章實測） |
 
 ::: tip 115 實測範圍
-實測結果：Host-01 本機的 Edge 與 PowerShell 驗證皆已通過；WK-01 加入網域後亦於 2026-12-25 實測通過，Edge 首頁自動開啟 `https://www.tyai.com.tw`、顯示藍色 H3 頁面並回傳 `HTTP/1.1 200 OK` 且無憑證警告（見 [WK 章](/guide/wk)）。NB-01 與 Fedora-01 的跨機瀏覽，以及 NB-01 的 Edge 預設首頁目前仍為**未實測**。
+實測結果：Host-01 本機的 Edge 與 PowerShell 驗證皆已通過；WK-01 加入網域後亦於 2026-12-25 實測通過，Edge 首頁自動開啟 `https://www.tyai.com.tw`、顯示藍色 H3 頁面並回傳 `HTTP/1.1 200 OK` 且無憑證警告（見 [WK 章](/guide/wk)）。NB-01（VirtualBox 虛擬機）也於 2026-12-25 實測通過：`IT02` 第一次開 Edge 完成歡迎精靈後自動開啟 `https://www.tyai.com.tw`，無憑證警告，憑證 Issued by `TYAI-Root-CA`，`curl.exe` 回 `HTTP/1.1 200 OK`（見 [NB 章](/guide/notebook) 第 5 節）。Fedora-01 以 `curl` 驗證 `www=200` 見 [Fedora 章](/guide/linux) 第 4 節。
 :::
 
 ## 常見問題

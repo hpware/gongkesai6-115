@@ -7,7 +7,7 @@
 ::: tip 本章操作方式
 115 版先透過 **伺服器管理員「新增角色及功能」** 安裝 AD CS，再點選上方旗幟圖示的 **「設定目的伺服器上的 Active Directory 憑證服務」** 精靈建置企業根 CA `TYAI-Root-CA`。接著在 **憑證範本主控台** 建立遠端服務範本 `RemoteService` 並於 CA 啟用，透過 `certlm.msc` 將根 CA 匯出至 `C:\certs\ca.cer`，最後於 **Default Domain Policy** 匯入根 CA，讓所有網域電腦自動信任。
 
-實測進度：本章步驟 1–4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證在 IIS 與 Fedora 章申請，也已實測。
+實測進度：本章步驟 1–4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證在 IIS 與 Fedora 章申請，也已實測（含 Fedora 遠端桌面 TLS 憑證，2026-12-25 已由 NB-01 遠端桌面連線驗證）。
 :::
 
 ## 前提
@@ -123,7 +123,7 @@ Fedora-01 未加入網域，因此需要手動帶入根 CA 憑證檔；已加入
 | --- | --- | --- |
 | `www.tyai.com.tw`（IIS） | [IIS 章](/guide/iis) 步驟 3 | Host-01 的 `certlm.msc` →「要求新憑證」，範本選 **Web 伺服器**，在內容加入 SAN |
 | `internal.tyai.com.tw`（Fedora Apache） | [Fedora 章](/guide/linux) 4.3 | Fedora-01 產生私鑰與 CSR，再用 Firefox 開 `http://172.16.1.254/certsrv` 的「進階憑證要求」貼上 CSR，範本選 **Web 伺服器** |
-| Fedora 遠端桌面（GNOME RDP） | [Fedora 章](/guide/linux) 第 5 節 | 用 CA 簽發的憑證取代 GNOME 自動產生的自簽憑證（115 待補測，見該節說明） |
+| Fedora 遠端桌面（GNOME RDP） | [Fedora 章](/guide/linux) 5.5 | 以 `grdctl --system rdp set-tls-cert`／`set-tls-key` 改用 `TYAI-Root-CA` 簽發的 `internal.crt`／`internal.key`（SAN `DNS:internal.tyai.com.tw`），改擁有者並重啟 `gnome-remote-desktop`；NB-01 以 `internal.tyai.com.tw:3389` 連線無憑證警告 |
 
 IIS 管理員內建的「建立網域憑證」只能填一般名稱（CN），不能加**主體別名 SAN**；現代 Edge 與 Chrome 要求憑證含 SAN，否則會出現 `ERR_CERT_COMMON_NAME_INVALID`。所以 `www` 的憑證要用 `certlm.msc`（或下方的 `certreq`）申請，不要用 IIS 的「建立網域憑證」。
 

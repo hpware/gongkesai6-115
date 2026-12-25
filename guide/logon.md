@@ -167,7 +167,7 @@ WK-01 加入 `tyai.com.tw` 後，以網域帳號 `TYAI\IT01`／`IT2026@` 首次�
 - **自動啟動檔案總管**：進入桌面後，**File Explorer** 自動開啟並停在 Quick access（`wk-22-explorer-auto.png`）。
 - **Edge 首頁**：完成 Edge 首次啟動歡迎頁後，自動載入 `https://www.tyai.com.tw`，顯示藍色 H3 頁面且無憑證警告（`wk-23-edge-homepage.png`）。
 
-上述三項原則在 WK-01 上皆已確認生效；NB-01（實體筆電）目前仍為 **未實測**（詳見 [NB 章](/guide/notebook)）。
+上述三項原則在 WK-01 上皆已確認生效；NB-01（VirtualBox 代替）已實測加入網域後登入會自動開啟檔案總管與 Edge 首頁 `https://www.tyai.com.tw`（見 [NB 章](/guide/notebook) 第 2、5 節），初次登入動畫未另行截圖確認。
 :::
 
 ::: details 指令做法（選用）：設定 GPO 登錄值（未實測）
@@ -206,7 +206,7 @@ Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\SOFTWARE\Policies\M
 - [x] `gpupdate /force` 電腦與使用者原則皆更新成功；`gpresult /r` 顯示 Default Domain Policy 已套用（115 Host-01 已確認）
 - [x] WK-01 登入時沒有全螢幕初次登入動畫（115 實測，見 [WK 章](/guide/wk)）
 - [x] WK-01 登入後自動開啟檔案總管（115 實測）
-- [ ] NB-01 登入動畫與檔案總管自動啟動（未實測）
+- [x] NB-01 登入後自動開啟檔案總管（115 實測；初次登入無動畫未另行確認）
 - [x] WK-01 Edge 首次啟動設定完成後自動開啟首頁 `https://www.tyai.com.tw`（115 實測，見 [WK 章](/guide/wk)）
 - [ ] 所有網域設備重新開機後仍套用同一 GPO（未實測）
 
@@ -214,4 +214,4 @@ Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\SOFTWARE\Policies\M
 
 - **2026-12-23（Host-01）**：全程以 GUI 在 `gpmc.msc` 編輯 Default Domain Policy，完成電腦設定「顯示首次登入動畫」= 已停用、使用者設定「在使用者登入時執行這些程式」= 已啟用（`explorer.exe`），以及 GPP 登錄的 Edge 五個值。
 - **本機核對**：以 PowerShell 執行 `gpupdate /force`、`gpresult /r`、`gpresult /r /scope computer` 與三行 `reg query` 檢查，並於 `regedit` 逐層確認 Edge 與 RestoreOnStartupURLs 機碼值（對應截圖 `logon-01` 至 `logon-25`）。
-- **未實測與用戶端狀態**：未操作 `rsop.msc`，Host-01 本機未重新登入；WK-01 已加入網域並以 `TYAI\IT01` 首次登入實測，確認無初次登入動畫、登入自動開啟檔案總管且 Edge 首頁載入 `https://www.tyai.com.tw`；NB-01 尚未建立，效果為未實測。
+- **未實測與用戶端狀態**：未操作 `rsop.msc`，Host-01 本機未重新登入；WK-01 已加入網域並以 `TYAI\IT01` 首次登入實測，確認無初次登入動畫、登入自動開啟檔案總管且 Edge 首頁載入 `https://www.tyai.com.tw`；NB-01（VirtualBox 代替）也已於 2026-12-25 實測登入後自動開啟檔案總管（`nb-14`）與 Edge 首頁 `https://www.tyai.com.tw`（`nb-41`），初次登入動畫未另行截圖確認。

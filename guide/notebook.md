@@ -5,6 +5,7 @@
 - 附表 A：電腦名稱 `NB-01`、管理帳號 `Administrator`、網卡 `WAN`、IP `139.223.1.200/24`。
 - 附表 B：本機帳號 `NBuser`（群組 `Users`、密碼 `Skills2026@`）。
 - 評分表第 5 項第 2 款：NB-xx 加入 AD、可用 AD 登入、登入後自動啟動檔案總管。
+- 第 6 項第 1 款與試題二、6、三、1：NB-xx 可瀏覽 `https://www.tyai.com.tw`（網域預設首頁）、`https://internal.tyai.com.tw` 其他電腦無法瀏覽，並檢查憑證資訊（第 5 節）。
 - 第 8 項：以遠端桌面連線操控 Fedora-xx。
 :::
 
@@ -13,7 +14,7 @@
 :::
 
 ::: warning 115 實驗室以 VirtualBox 虛擬機代替實體筆電
-115 實驗室沒有實體筆記型電腦，改在 Host-01 的 VirtualBox 建立 `NB-01` 虛擬機（Windows 11 專業版 `10.0.22000.318`、4096 MB、2 CPU、EFI、TPM 2.0、80 GB VDI，網路橋接 Host-01 的 WAN 網卡），模擬附表 A 的 NB-xx。**第 1–2 節（基本設定、加入網域）已於 2026-12-25 以 GUI 在 NB-01 實測；第 3 節起為「下一輪實測」**，尚未在 NB-01 上點擊，考場請以實體筆電為準。
+115 實驗室沒有實體筆記型電腦，改在 Host-01 的 VirtualBox 建立 `NB-01` 虛擬機（Windows 11 專業版 `10.0.22000.318`、4096 MB、2 CPU、EFI、TPM 2.0、80 GB VDI，網路橋接 Host-01 的 WAN 網卡），模擬附表 A 的 NB-xx。**第 1–6 節（基本設定、加入網域、桌面文字、OpenOffice、瀏覽 www／internal、以遠端桌面操控 Fedora-01）已於 2026-12-25 以 GUI 在 NB-01 實測**（第 3 節桌布改用「設定」套用後，登出再登入與重開機都保留；第 4 節背景啟動 Calc 在重開機與登出再登入後都確認（背景執行時手動開 Calc 不出現視窗；2026-12-26 另在 VirtualBox 實驗機以 lab-only 調寬至 1280×800／1440×900 測「只加 -nofirststartwizard、Run Minimized」仍在前景，快速啟動只載入 Office 常駐 tray、不算 Calc，故維持 `-nofirststartwizard -invisible` 做法與警告）；第 5 節 www 200 無憑證警告、internal 403；第 6 節先將 Fedora-01 遠端桌面憑證換成 TYAI-Root-CA 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME 桌面並執行 `hostname` 回 `Fedora-01`），考場請以實體筆電為準。
 :::
 
 ::: note 本章實測畫面為英文版 Windows 11
@@ -189,15 +190,11 @@ gpupdate /force
 ```
 :::
 
-## 3. 桌面文字：黑色標楷體 72 號字（下一輪實測）
+## 3. 桌面文字：黑色標楷體 72 號字
 
-::: warning 第 3 節起為下一輪實測
-第 1–2 節已於 2026-12-25 在 NB-01 上以 GUI 實測；以下第 3–6 節（桌面文字、OpenOffice、網站、遠端桌面）**下一輪才會在 NB-01 上操作**，本節內容為依試題與既有流程編寫，尚未在本輪點擊。
-:::
+題目：桌面內容中文字型使用**黑色標楷體 72 號字**，含＜科別名稱＞、＜崗位號碼＞、＜選手姓名＞等字樣（黑色、72 號；與 114 年的藍色新細明體不同）。
 
-題目：桌面內容中文字型使用**黑色標楷體 72 號字**，含＜科別名稱＞、＜崗位號碼＞、＜選手姓名＞等字樣（字體顏色為黑色、字級 72；與 114 年的藍色新細明體不同）。
-
-本指南解讀為**桌面背景圖上的文字**（同 114 年做法）；背景色題目未規定，用淺色（白色）底讓黑字清楚可讀。三行文字示範：
+本指南解讀為**桌面背景圖上的文字**（同 114 年做法）：用「小畫家」(Paint) 在白底畫布打字、存成 PNG、設為桌面背景。三行文字示範：
 
 ```text
 科別名稱：資訊科
@@ -205,11 +202,87 @@ gpupdate /force
 選手姓名：王小明
 ```
 
-::: warning 字型名稱與英文版 Windows
-「標楷體」的英文檔名是 `kaiu.ttf`，字型名稱在繁體中文 Windows 是 `標楷體`、英文系統可能是 `DFKai-SB`。若你的 Windows 沒有這個字型（英文版 Windows 11 預設只有新細明體擴充字集），要從繁體中文 Windows 的 `C:\Windows\Fonts\kaiu.ttf` 複製安裝，或用 **設定 → 時間與語言 → 語言及區域 → 新增語言 → 中文（繁體，台灣）** 安裝繁體中文補充字型（下載字型需要網路，考場可能無網路，建議考前先準備 `kaiu.ttf` 於 USB 或到 Server 2022 的 `C:\Windows\Fonts` 找找看）。字型名稱寫錯時 .NET 會默默換字型，不會報錯——務必用下面的指令先確認有 `DFKai-SB`／`標楷體`。
+::: warning 115 實測：小畫家的「設為桌面背景」登出後會被還原，要改用「設定」套用
+2026-12-25 在 NB-01（英文版 Windows 11、未輸入產品金鑰；`slmgr /dli` 顯示 `License Status: Notification`、`Notification Reason: 0xC004F034`，即**未啟用**）實測兩種套用方式：
+
+- **小畫家 File → Set as desktop background → Fill**：當下桌面正確，但登出再以 `IT02` 登入後變回 Windows 11 預設圖。這時查登錄：`HKCU\Control Panel\Desktop` 的 `Wallpaper` 已變成 `C:\Windows\web\wallpaper\Windows\img0.jpg`；桌布歷史 `BackgroundHistoryPath0` 是 `img0.jpg`、`BackgroundHistoryPath1` 才是 `nb-wall.png`（表示登入時桌布被改回預設，不是當初沒寫入）；佈景主題 `CurrentTheme` 仍是 `C:\Windows\resources\Themes\aero.theme`。`gpresult /r /scope user` 只套用 `Default Domain Policy`（沒有桌布原則），設定檔是本機設定檔 `C:\Users\IT02`，不是漫遊設定檔。
+- **Settings → Personalization → Background → Browse photos**（下方步驟 6–9）：**登出再登入、重開機後桌布都還在**。這時 `Wallpaper` 是 `C:\Users\IT02\Pictures\NB-WALL.png`，`CurrentTheme` 變成 `C:\Users\IT02\AppData\Local\Microsoft\Windows\Themes\Custom.theme`。
+
+**推測**原因：小畫家只改桌布、沒有更新佈景主題；登入時 Windows 重新套用原本的 `aero.theme`（主題內的桌布是預設圖 `img0.jpg`）而蓋掉桌布；從「設定」選圖會另存 `Custom.theme`，所以會保留。登入時為什麼會重新套用主題**沒有查明**。Windows 未啟用時，「設定」的 **Personalization** 與 **Background** 頁**沒有變灰**、也沒有要求啟用的訊息，所以未啟用不妨礙步驟 6–9；未啟用是否就是重新套用主題的原因，未驗證。
 :::
 
-確認系統已安裝字型：
+### 先備條件：英文版 Windows 要先處理字型與系統語系（115 實測）
+
+繁體中文版 Windows 內建標楷體，系統語系本來就是中文（台灣），預期可以跳過這段（未實測）。115 實驗室的 NB-01 是英文版 Windows 11，以下兩件事**都做了**，小畫家才真正用標楷體顯示中文：
+
+**步驟 A：為所有使用者安裝 `kaiu.ttf`。** 對 `kaiu.ttf`（標楷體字型檔，115 實驗室事先放在 NB-01 桌面；考場請事先準備）按右鍵 → **Show more options** → **Install for all users** → UAC 輸入 `TYAI\Administrator`/`Skills@2026`。安裝後字型位於 `C:\Windows\Fonts\kaiu.ttf`。
+
+::: warning 只按「Install」不夠
+一開始用一般的 **Install**（只裝給目前使用者，裝到 `%LOCALAPPDATA%\Microsoft\Windows\Fonts`），小畫家選 `DFKai-SB` 後中文仍是黑體類的替代字型。改成 **Install for all users** 之後，`01` 變成楷體的西文字形，但**中文字仍是替代字型**，要再做步驟 B。
+:::
+
+**步驟 B：把系統語系改成中文（台灣）並重開機。** `Win + R` 輸入 `intl.cpl` → **Administrative** 索引標籤 → **Change system locale...** → UAC 輸入系統管理員帳密 → **Current system locale** 選 **Chinese (Traditional, Taiwan)** → **OK** → 出現 `System locale change will not take full effect until Windows is restarted.` → **Restart now**。重開機後再以 `IT02` 登入。
+
+### 用小畫家製作並套用桌布（115 實測）
+
+**步驟 1：** `Win + R` 輸入 `mspaint` → Enter。新畫布預設大小 `1024 × 768px`，剛好等於 NB-01 的螢幕解析度（實體筆電若解析度不同，用 **Home → Resize** 改成螢幕大小，避免「填滿」時被裁掉；未實測）。
+
+**步驟 2：** **Home** 索引標籤 → **Tools** 群組的 **A**（Text）→ 在畫布左上方點一下，出現文字方塊與 **Text** 索引標籤。
+
+**步驟 3：** **Text** 索引標籤 → **Font** 字型清單按下拉箭頭 → 捲到清單最底部，點中文名稱 **標楷體**（圖）。字型大小選 **72**，**Color 1** 選黑色。
+
+![字型下拉清單最底部的「標楷體」](/img/nb-16-paint-font-list.png)
+
+::: tip 字型名稱顯示為中文「標楷體」
+系統語系改成中文後，清單裡的字型名稱變成中文「標楷體」。在字型框直接輸入 `DFKai-SB` 會被改回原本的字型，要從下拉清單點選。
+:::
+
+**步驟 4：** 在文字方塊輸入三行文字（考場直接用中文輸入法）。確認字型框是 **標楷體**、**72**，畫布上的字是楷書筆畫（圖）；若字形是粗細一致的黑體，代表是替代字型，回頭檢查先備條件。
+
+![Text 索引標籤：標楷體、72、黑色，三行楷書文字](/img/nb-17-paint-dfkai-72.png)
+
+**步驟 5：** 在文字方塊外點一下，讓文字固定到畫布 → **File** → **Save** → **Save As** 對話框左側選 **Pictures**、**File name** 輸入 `nb-wall`、**Save as type** 維持 **PNG** → **Save**。標題列顯示檔名（115 實測為 `NB-WALL - Paint`：遠端送鍵時 Caps Lock 開著，檔名變大寫，不影響）。此步驟的截圖在中斷時遺失，未附圖。
+
+**步驟 6：** 用「設定」套用桌布（**不要用**小畫家的 **Set as desktop background**，見本節開頭）。`Win + I` 開啟 **Settings** → 左側 **Personalization** → 右側 **Background**。**Personalize your background** 維持 **Picture**，在 **Choose a photo** 按 **Browse photos**（圖）。
+
+![Settings → Personalization → Background：Picture、Browse photos、Fill](/img/nb-21-settings-background.png)
+
+**步驟 7：** **Open** 對話框開在 **Pictures**，點 **NB-WALL** → **Choose picture**（圖）。
+
+![Open 對話框：Pictures 裡的 NB-WALL 與 Choose picture](/img/nb-22-browse-photos.png)
+
+**步驟 8：** 上方預覽與 **Recent images** 的第一張變成三行文字。確認 **Choose a fit for your desktop image** 是 **Fill**（115 實測已是 **Fill**，沒有另外改）（圖）。
+
+![預覽變成三行黑色標楷體，Choose a fit 為 Fill](/img/nb-23-background-applied.png)
+
+**步驟 9：** 驗證桌布會保留：`Win + X` → **Shut down or sign out** → **Sign out** → 以 `IT02`/`IT2026@` 登入，桌布還在；再重開機、登入一次，桌布仍在（圖；115 實測的重開機是在 `cmd` 執行 `shutdown /r /t 0`，用開始功能表的 **Power → Restart** 應相同，未實測）。
+
+![NB-01 重開機後以 IT02 登入，桌布仍是三行黑色標楷體，File Explorer 自動開啟](/img/nb-24-after-restart.png)
+
+::: tip 文字不要貼齊左上角
+桌面左上角的 Recycle Bin、Microsoft Edge 等圖示，以及登入後自動開啟的 File Explorer 會蓋住部分文字（如上圖）。步驟 2 點畫布時往右、往下放一點，或把字縮排到畫面中間（未實測）。
+:::
+
+::: details 115 實測紀錄：用小畫家「Set as desktop background」會在登出後被還原
+存檔後在小畫家按 **File** → **Set as desktop background** → **Fill**，按 `Win + D` 桌面立刻顯示三行文字：
+
+![小畫家 File → Set as desktop background → Fill/Tile/Center](/img/nb-18-paint-set-background.png)
+
+![套用當下桌面顯示三行黑色標楷體 72 號字](/img/nb-19-desktop-wallpaper.png)
+
+但 `Win + X` → **Shut down or sign out** → **Sign out** 再以 `IT02` 登入後，桌布變回 Windows 11 預設圖（約 3 分鐘後仍是預設圖）：
+
+![重新登入後桌布變回 Windows 11 預設圖](/img/nb-20-relogin-default-wallpaper.png)
+:::
+
+::: note 其他做法（115 未實測）
+步驟 6–9 第一次就成功，以下做法沒有在 115 實驗室試：在 File Explorer 對 `nb-wall.png` 按右鍵 → **Set as desktop background**；本機群組原則（`gpedit.msc`）**User Configuration → Administrative Templates → Desktop → Desktop → Desktop Wallpaper**。
+:::
+
+::: details 指令做法（選用，115 未實測）：用 PowerShell 繪製並套用桌布
+**推測**：下面只改登錄值、沒有更新佈景主題，可能和小畫家一樣在登出後被還原（未實測）；用了也要登出再登入確認，被還原就改用步驟 6–9。
+
+字型名稱寫錯時 .NET 會換成其他字型且不會報錯，先確認系統有 `DFKai-SB` 或 `標楷體`：
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
@@ -219,14 +292,10 @@ Add-Type -AssemblyName System.Drawing
 (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name } | Select-String -Pattern "Kai|楷"
 ```
 
-用 PowerShell 繪製桌布圖（以 1280×720 示範；客體或螢幕解析度是 1024×768 就改成 `1024,768` 與位置 `512,384`，避免被裁掉）：
+繪製 1024×768 白底黑字圖：
 
 ```powershell
-Add-Type -AssemblyName System.Drawing
-```
-
-```powershell
-$b = New-Object Drawing.Bitmap 1280,720
+$b = New-Object Drawing.Bitmap 1024,768
 ```
 
 ```powershell
@@ -236,8 +305,6 @@ $g = [Drawing.Graphics]::FromImage($b)
 ```powershell
 $g.Clear([Drawing.Color]::White)
 ```
-
-建立 72 號字型（若系統字型名稱是中文「標楷體」，把 `'DFKai-SB'` 改成 `'標楷體'`；確認有顯示楷體字型再執行）：
 
 ```powershell
 $f = New-Object Drawing.Font 'DFKai-SB',72
@@ -260,7 +327,7 @@ $fmt.LineAlignment = 'Center'
 ```
 
 ```powershell
-$y = 190
+$y = 254
 ```
 
 ```powershell
@@ -269,7 +336,7 @@ $lines = @('科別名稱：資訊科','崗位號碼：01','選手姓名：王小
 
 ```powershell
 foreach ($line in $lines) {
-  $g.DrawString($line, $f, $br, (New-Object Drawing.PointF 640,$y), $fmt)
+  $g.DrawString($line, $f, $br, (New-Object Drawing.PointF 512,$y), $fmt)
   $y += 130
 }
 ```
@@ -286,11 +353,7 @@ $b.Save('C:\Users\Public\nb-wall.png')
 $b.Dispose()
 ```
 
-::: tip 遠端主控台打不出中文時
-本實驗室 VNC 送鍵無法打中文，若用 Remote 主控台可改用 Unicode 碼點組字（如 114 年做法）；實體考場直接用中文輸入即可。上面 `$lines` 文字若在遠端貼上被吃掉，請改用 base64 寫入整份 `.ps1` 或改在實體機輸入。
-:::
-
-套用桌布（**設定 → 個人化 → 背景 → 瀏覽相片** 選 `C:\Users\Public\nb-wall.png`，配合方式選「填滿」；或用登錄檔指定）：
+套用為目前使用者的桌布（填滿）：
 
 ```powershell
 Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name WallpaperStyle -Value "10"
@@ -308,61 +371,160 @@ Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name WallPaper -Value "C:\
 rundll32.exe user32.dll,UpdatePerUserSystemParameters
 ```
 
-::: warning 114 年實測的桌布陷阱
-1. Windows 會快取桌布，覆蓋圖片後不會自動更新：要回「設定 → 背景」重新選一次該檔。
-2. 圖太大再「填滿」會被裁掉：客體 1024×768 就做 1024×768 的圖。
+114 年實測的陷阱：Windows 會快取桌布，覆蓋同名圖片後不會自動更新，要重新選一次該檔。
 :::
 
-若要所有使用者（含網域帳號登入）都看到同一張桌布，把上述 `HKCU` 設定改成套用到預設設定檔或改用群組原則「桌面背景」；本題評分通常以目前登入的桌面為準，考前確認以 Administrator／NBuser 登入都顯示正確。
+## 4. OpenOffice：只安裝 Calc 與 Draw（115 實測）
 
-## 4. OpenOffice：只安裝 Calc 與 Draw（下一輪實測）
+題目：安裝 OpenOffice 軟體**僅能安裝 Calc、Draw**，且**開機時可自動於背景啟動 Calc**（評分說明：「依指定內容安裝OpenOffice軟體並於重開機時自動於背景啟動Calc」）。安裝檔為 Apache OpenOffice Windows 版（官方網站 <https://www.openoffice.org/download/>）。
 
-題目：安裝 OpenOffice 軟體**僅能安裝 Calc、Draw**，且**開機時可自動於背景啟動 Calc**。正式安裝檔為 Apache OpenOffice Windows 版（官方網站 <https://www.openoffice.org/download/>，檔名類似 `Apache_OpenOffice_4.1.x_Win_x86_install_zh-TW.exe` 或 en-US 版）。
-
-::: warning 本節在 115 實驗室的狀態（下一輪實測）
-NB-01 已建立並完成第 1–2 節；OpenOffice 安裝與自動啟動尚未在 NB-01 實測（下一輪）。安裝媒體已備妥為實驗室 Proxmox `local:iso/openoffice115.iso`（OpenOffice 4.1.17 zh-TW）。流程依官方安裝程式與一般 Windows 操作撰寫，**請以你手上的安裝檔畫面為準**，考前務必自己在實體筆電完整走一次。
+::: warning 115 實測摘要（2026-12-25，NB-01 虛擬機）
+- **安裝**：以 GUI 自訂安裝 OpenOffice 4.1.17（zh-TW），程式模塊只留 **Calc、Draw**。開始功能表資料夾有 3 個捷徑：`OpenOffice Calc`、`OpenOffice Draw`，以及安裝程式一定會建立的 `OpenOffice`（啟動中心）。
+- **背景啟動**：在「所有使用者」的啟動資料夾放 Calc 捷徑，目標加上 `-nofirststartwizard -invisible`。**重開機後登入**與**登出再登入**都實測：桌面上沒有 Calc 視窗，`scalc.exe`、`soffice.exe`、`soffice.bin` 都在背景執行。
+- **副作用（實測）**：背景執行時，從開始功能表開 Calc、用「執行」開 `scalc.exe`、或連按兩下新的 `.ods` 檔，都不會出現 Calc 視窗（見 4.2 的警告框）。
+- **其他方法（115 實測）**：把顯示加寬到 1280×800／1440×900 後，只加 `-nofirststartwizard`、Run Minimized 的捷徑仍讓 Calc 最大化在前景；勾選 OpenOffice「快速啟動」後重開機只有 `-quickstart` 的 Office 常駐程序，沒有 Calc 程序或視窗（見 4.2 的 details）。
 :::
 
-### 4.1 安裝（自訂安裝只選 Calc、Draw）（下一輪實測）
+安裝檔來源：115 實驗室使用官方 **Apache OpenOffice 4.1.17（zh-TW）** `Apache_OpenOffice_4.1.17_Win_x86_install_zh-TW.exe`（<https://downloads.apache.org/openoffice/4.1.17/binaries/zh-TW/>），SHA-256 `883ebb9f19c62da0a8908626942fe416cd05950fee44e5378b6ee972d5c351ae` 與官方 `.sha256` 相符，`.asc` 簽章以 Apache `KEYS` 驗證為 `Good signature`（2026-12-22）。考場以現場提供的媒體為準。
 
-1. 先確認安裝檔來源與完整性：官網提供 SHA-256 校驗碼，Windows 也可用 `Get-AuthenticodeSignature` 檢查數位簽章。本輪實驗室下載官方 **Apache OpenOffice 4.1.17（zh-TW）Windows 安裝檔** `Apache_OpenOffice_4.1.17_Win_x86_install_zh-TW.exe`（<https://downloads.apache.org/openoffice/4.1.17/binaries/zh-TW/>），SHA-256 為 `883ebb9f19c62da0a8908626942fe416cd05950fee44e5378b6ee972d5c351ae`，與官方 `.sha256` 一致，以 Apache `KEYS` 驗證 `.asc` 簽章為 `Good signature`（Arrigo Marchiori，fingerprint `D169 F164 4945 A658 8F78 7C85 EF54 71AA 1548 1EAD`，2026-12-22 驗證）。安裝檔已做成 ISO 上傳到實驗室 Proxmox `local:iso/openoffice115.iso`，本機下載檔已刪除。考場若禁止攜帶安裝檔，以現場提供的媒體為準。
-2. 執行安裝程式：歡迎頁 → Next → 使用者資訊（可留空）→ **Setup Type / 安裝類型選 Custom** → Next。
-3. 在功能樹展開，**只保留 Calc 與 Draw**；取消 Writer、Impress、Base、Math 及不需要的語言字典／桌布等（至少確保程式元件只有 Calc、Draw）。
-4. Next → Install → Finish。開始功能表應只有 **OpenOffice Calc**、**OpenOffice Draw** 兩項（多裝 Writer／Impress 等會被扣分，發現多裝請解除安裝重裝）。
-5. 確認安裝路徑（預設 `C:\Program Files (x86)\OpenOffice 4\program\soffice.exe`）：
+### 4.1 安裝（自訂安裝只選 Calc、Draw）（115 實測）
+
+**步驟 1：** 以檔案總管開啟安裝媒體，對 `Apache_OpenOffice_4.1.17_Win_x86_install_zh-TW.exe` 連按兩下。以網域一般使用者（本實測為 `IT02`）登入時，**User Account Control** 會要求管理員帳密（**Apache OpenOffice Installer**、**Verified publisher: The Apache Software Foundation**）：輸入 `Administrator`／`Skills@2026`（下方顯示 **Domain: TYAI**）→ **Yes**（圖）。
+
+![UAC：Apache OpenOffice Installer，輸入管理員帳密](/img/nb-25-oo-uac.png)
+
+**步驟 2：** 先出現 **OpenOffice 4.1.17 安裝準備** 視窗，負責把安裝檔解壓縮。115 實測（英文版 Windows，系統語系已改中文）這個視窗的內文大多顯示成方塊亂碼，但按鈕位置正常：
+
+- 第一頁：按右下的 **(N) >** 鈕（前面字樣是亂碼，推測為「下一步」）。
+- 第二頁：顯示解壓縮的目的資料夾（以 Administrator 執行時是該帳號的桌面，畫面為 `…strator.TYAI\Desktop\OpenOffice 4.1.17 (zh-TW) Installation Files`），按右下三顆按鈕的**中間那一顆**（畫面只看得出 **(U)**，前面字樣是亂碼，推測為「解壓縮」）（圖）。
+
+![安裝準備第二頁：目的資料夾與 Nullsoft Install System v3.11，按鈕字樣為亂碼](/img/nb-26-oo-unpack.png)
+
+**步驟 3：** 解壓縮完成後自動出現 **OpenOffice 4.1.17 - 安裝精靈**：**歡迎使用 OpenOffice 4.1.17 安裝精靈**（中文正常顯示）→ **下一步(N) >**（圖）。
+
+![安裝精靈歡迎頁](/img/nb-27-oo-welcome.png)
+
+**步驟 4：** **使用者資訊**：**使用者名稱(U)** 會預先填入（115 實測為 `NBuser`）、**組織(O)** 空白，**此應用程式的使用者** 維持 **使用本機的任何人(A)（所有使用者）** → **下一步(N) >**。115 實測沒有出現授權合約頁。
+
+**步驟 5：** **安裝類型**：預設是 **一般(T)**，改選 **自訂(S)** → **下一步(N) >**（圖）。
+
+![安裝類型：選自訂(S)](/img/nb-28-oo-custom.png)
+
+**步驟 6：** **自訂安裝**：**OpenOffice 程式模塊** 下的 Writer、Calc、Draw、Impress、Base、Math 預設都會安裝（硬碟圖示），**安裝到** `C:\Program Files (x86)\OpenOffice 4\`。點 **OpenOffice Writer** 左邊的硬碟圖示，選單有三項：**將在本機硬碟上安裝此功能。**、**此功能及所有子功能將會安裝在本機硬碟上。**、**無法使用此功能。** → 點 **無法使用此功能。**（圖）。
+
+![Writer 的圖示選單：無法使用此功能。](/img/nb-29-oo-menu.png)
+
+**步驟 7：** **OpenOffice Impress**、**OpenOffice Base**、**OpenOffice Math** 同樣各點一次圖示 → **無法使用此功能。** 完成後只有 **OpenOffice Calc**、**OpenOffice Draw** 是硬碟圖示，其餘四個是紅色 **X**（圖）。
+
+![程式模塊只剩 Calc、Draw 會安裝](/img/nb-30-oo-calc-draw-only.png)
+
+**步驟 8：** 往下捲可展開 **可選程式元件**：**字典**、**圖形篩選器**、**XSLT 事例篩選器**、**Python-UNO Bridge**、**線上更新**、**ActiveX 控制項**（預設就是 X）、**Windows Explorer Extension**、**快速啟動**（圖）。這些是共用元件，不是 Calc、Draw 以外的應用程式，115 實測**維持預設**。若想連這些都不裝，可把 **可選程式元件** 也設為 **無法使用此功能。**（未實測）。→ **下一步(N) >**。
+
+![可選程式元件的預設狀態](/img/nb-31-oo-optional.png)
+
+**步驟 9：** **檔案類型**：**Microsoft Word 檔案(M)**、**Microsoft PowerPoint 簡報(W)** 變灰色不能勾（Writer、Impress 沒裝），**Microsoft Excel 試算表(E)** 預設已勾選。與題目無關，115 實測維持預設 → **下一步(N) >**。
+
+**步驟 10：** **已準備好安裝程式**：取消勾選 **在桌面上建立啟動連結**（避免桌面多出 OpenOffice 圖示）→ **安裝(I)**（圖）。安裝完成出現 **安裝完成**（安裝精靈已成功地安裝了 OpenOffice 4.1.17。）→ **完成(F)**。
+
+![已準備好安裝程式：取消桌面啟動連結後按安裝](/img/nb-32-oo-ready.png)
+
+**步驟 11：** 驗證只裝了 Calc 與 Draw：`Win + R` 輸入 `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\OpenOffice 4.1.17` → Enter。資料夾裡只有 **OpenOffice Calc**、**OpenOffice Draw**、**OpenOffice** 三個捷徑（圖）。**OpenOffice** 是啟動中心，功能樹裡沒有選項可以取消（靜態查證：屬於一定安裝的核心元件），不是多裝的模組；沒有 Writer、Impress、Base、Math 就符合題意。
+
+![開始功能表資料夾：OpenOffice Calc、OpenOffice Draw、OpenOffice](/img/nb-33-oo-startmenu-folder.png)
+
+::: details 指令做法（選用，未實測）
+確認程式資料夾裡有 `scalc.exe`、`sdraw.exe`，沒有 `swriter.exe`、`simpress.exe`、`sbase.exe`、`smath.exe`：
 
 ```powershell
-Test-Path 'C:\Program Files (x86)\OpenOffice 4\program\soffice.exe'
+Get-ChildItem 'C:\Program Files (x86)\OpenOffice 4\program' -Filter 's*.exe' | Select-Object Name
 ```
 
-確認只裝了 Calc 與 Draw 的程式庫／說明（安裝目錄通常有 `soffice.exe`、`soffice.bin`、`scalc.exe`、`sdraw.exe` 等；Writer 的 `swriter.exe` 不存在）：
+靜默安裝（先用 7-Zip 把安裝檔解壓縮，得到 `openoffice4117.msi`；以系統管理員身分執行；`SETUP_USED=1` 依 MSI 啟動條件推導）：
 
-```powershell
-Get-ChildItem 'C:\Program Files (x86)\OpenOffice 4\program' -Filter '*.exe' | Select-Object Name
+```bat
+msiexec /i openoffice4117.msi SETUP_USED=1 ADDLOCAL=ALL REMOVE=gm_p_Wrt,gm_p_Impress,gm_p_Base,gm_p_Math CREATEDESKTOPLINK=0 /qn /norestart
+```
+:::
+
+### 4.2 開機自動於背景啟動 Calc（115 實測）
+
+「背景」的解讀：評分說明是「重開機時自動於背景啟動 Calc」。本指南解讀為**重開機、使用者登入後，Calc 自動執行，但不在前景開出視窗**；評審用工作管理員或 `tasklist` 能看到 Calc 的處理程序。「啟動」資料夾在使用者**登入後**才執行，登入前不會啟動。
+
+**步驟 1：** 開啟 4.1 步驟 11 的開始功能表資料夾，點一下 **OpenOffice Calc** → `Ctrl + C`。
+
+**步驟 2：** `Win + R` 輸入 `shell:common startup` → Enter，開啟所有使用者的 **Startup** 資料夾（`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp`，原本是空的）→ `Ctrl + V`。出現 **Destination Folder Access Denied**（You'll need to provide administrator permission to copy to this folder）→ **Continue** → UAC（**File Operation**）輸入 `Administrator`／`Skills@2026` → **Yes**（圖）。
+
+![複製到 Startup 時要求管理員權限](/img/nb-34-startup-copy-denied.png)
+
+**步驟 3：** 在 **Startup** 對 **OpenOffice Calc** 按右鍵 → **Properties**（或選取後 `Alt + Enter`）→ **Shortcut** 索引標籤：
+
+- **Target**：原本是 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"`。按 `End` 移到最後，輸入一個空格與 `-nofirststartwizard -invisible`，變成 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe" -nofirststartwizard -invisible`。參數是**單一減號**。
+- **Run**：由 **Normal window** 改成 **Minimized**（115 實測的組合；加了 `-invisible` 後這一項對視窗的影響未單獨實測，此組合已確認可背景啟動；不加 `-invisible` 的其他做法見下方 details）。
+
+按 **OK** → **Access Denied**（You will need to provide administrator permission to change these settings.）→ **Continue** → UAC 輸入 `Administrator`／`Skills@2026` → **Yes**（圖）。
+
+![捷徑內容：Target 尾端加上 -nofirststartwizard -invisible，Run 為 Minimized](/img/nb-35-startup-shortcut-props.png)
+
+**步驟 4：** 重開機：`Win + X` → **Shut down or sign out** → **Restart**，再以網域帳號登入（本實測為 `IT02`）。登入後桌面上**沒有** Calc 視窗，工作列也**沒有** Calc 圖示。
+
+**步驟 5：** 驗證（一行檢查）：`Win + R` 輸入下面這行 → Enter。
+
+```bat
+cmd /k tasklist /v | findstr /i "soffice scalc"
 ```
 
-### 4.2 開機自動於背景啟動 Calc（下一輪實測）
+115 實測看到 `scalc.exe`、`soffice.exe`、`soffice.bin` 三個處理程序，使用者是 `TYAI\IT02`，`soffice.bin` 的視窗標題是 `VCL ImplGetDefaultWindow`（圖）。登出再登入後再檢查一次，結果相同（處理程序編號不同）。用工作管理員 **Details** 索引標籤看應該是同樣三個程序（未實測，本實測用 `tasklist`）。
 
-用「所有使用者」啟動資料夾捷徑，設定最小化啟動（`WindowStyle = 7`）：
+![重開機登入後 tasklist：scalc.exe、soffice.exe、soffice.bin 在背景執行](/img/nb-36-tasklist-after-restart.png)
+
+::: warning 背景執行時，手動開 Calc 不會出現視窗（115 實測）
+背景的 Calc 執行中時，以下三種手動開啟方式都**不會出現視窗**（2026-12-25 於 NB-01 補測）：
+- `Win + R` 執行 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"`，等 45 秒沒有視窗。
+- 開始功能表搜尋 `OpenOffice Calc` 後按 Enter，等 65 秒沒有視窗。
+- 在檔案總管連按兩下一個新的 `.ods` 檔（115 實測以內建範本 `pool.ots` 複製成 `test.ods`），等 65 秒沒有視窗。
+
+三種情況用 `tasklist /v` 檢查，`scalc.exe`、`soffice.exe`、`soffice.bin` 的程序編號與 `soffice.bin` 的視窗標題（`VCL ImplGetDefaultWindow`）都和操作前相同，表示新的開啟要求被已經在背景執行的實例吸收，畫面沒有跳出視窗。考場若要當場使用 Calc，先在工作管理員結束 `soffice.bin` 再開（未實測）；重開機或登出後，背景 Calc 會再自動啟動。
+:::
+
+::: details 為什麼不用「最小化」的捷徑（115 實測觀察）
+- **只把 Run 設為 Minimized、不加參數**：`IT02` 第一次登入時，工作列最小化的視窗縮圖標題是 `□□□□ OpenOffice 4.1.17`（前四字是亂碼），內容只有 OpenOffice 圖示，判斷為第一次啟動精靈（加了 `-nofirststartwizard` 後就不再出現），不是試算表（圖一）。每個帳號第一次執行 OpenOffice 都會出現這個精靈，所以要加 `-nofirststartwizard`。
+- **Minimized 加上 `-nofirststartwizard`（螢幕 1024×768）**：登出再登入後開出 `無標題 1 - OpenOffice Calc` 空白試算表，但畫面是**最大化在前景**，捷徑的 Minimized 沒有作用（圖二）。當時推測是 OpenOffice 在螢幕寬度 1024 以下強制最大化。
+- **2026-12-26 加寬螢幕重測（lab-only，僅在 VirtualBox 實驗機）**：為排除 1024×768 的限制，在 Host-01 以 `VBoxManage setextradata "NB-01" VBoxInternal2/EfiGraphicsResolution 1280x800` 與 `1440x900` 改 NB-01 顯示（學生步驟不含這段；`CustomVideoMode1 1366x768x32`、`1360x768x32`、`1280x800x32` 在這個 VBoxSVGA + Microsoft Basic Display Adapter 的客體沒有新增模式，`1366x768` 的 EFI 解析度也被退回到 1024×768，實測 `1280×800`、`1440×900` 才生效）。在 1440×900（比實體筆電 1366 更寬）重開機以 `IT02` 登入，Startup 捷徑只加 `-nofirststartwizard`、Run Minimized（`style=7`），結果 `soffice.bin` 的視窗 `無標題 1 - OpenOffice Calc` 仍**最大化在前景**（`IsIconic=False`，圖三；主機端截圖只擷取到 1440×900 畫面的左上 1024×768）。結論（事實）：**Run Minimized 在上述各種寬度都不會讓 Calc 最小化**，「寬度大於 1024 就會最小化」不成立；這個方法只在 VirtualBox 改顯示測試過，未在實體筆電（≥1366）驗證。測試完已把 NB-01 顯示還原為 1024×768。
+- **OpenOffice 快速啟動（Quickstarter）測試（2026-12-26，115 實測）**：`Tools` → `Options` → `OpenOffice` → `記憶體` 勾選 **系統啟動時載入 OpenOffice(G)**（圖四；此選項在安裝精靈的 **快速啟動** 元件，115 安裝時維持預設所以有這個元件）。重開機以 `IT02` 登入後桌面沒有 Calc 視窗（圖五）；`C:\Users\IT02\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup` 有安裝程式建立的 `OpenOffice 4.1.17.lnk`，`C:\ProgramData\...\StartUp` 是空的；`tasklist` 有 `soffice.exe`、`soffice.bin`（命令列都是 `-quickstart`，`soffice.bin` 視窗標題 `OpenOffice 4.1.17`），**沒有 `scalc.exe`，也沒有 Calc 文件視窗**。此時從開始功能表搜尋 `OpenOffice Calc` 按 Enter 可以正常開啟空白 Calc 試算表（第一次因先前測試有未存檔文件被重開機，先跳出「OpenOffice 文件回復」，選 **啟動回復** → **下一步** 後即可使用；正常考場不會有這個對話框）。**判斷**：快速啟動只是常駐 Office 核心與系統匣圖示，並沒有在開機時啟動 Calc 試算表，嚴格說**不能算「重開機時自動於背景啟動 Calc」**，只適合當「手動開 Calc 不會被背景實例吸收」的替代，但不符合題意；因此本指南仍採用 `-nofirststartwizard -invisible` 的做法並保留手動開啟的警告。測試完已取消勾選快速啟動並還原啟動捷徑，重開機確認 `scalc.exe`、`soffice.exe`、`soffice.bin` 在背景執行、無 Calc 視窗、`tasklist` 沒有 `quickstart`。
+- `-minimized` 參數依原始碼只影響啟動畫面，不會把視窗最小化（靜態查證，未實測）。
+
+![只設 Minimized：工作列縮圖是第一次啟動精靈](/img/nb-37-first-start-wizard-thumb.png)
+
+![加 -nofirststartwizard：1024×768 畫面 Calc 最大化在前景](/img/nb-38-calc-maximized-1024.png)
+
+![NB-01 只有 1024×768 模式，Display resolution 下拉為灰色（原設定；實驗用加寬已還原）](/img/nb-54-display-only-1024.png)
+
+![實驗機以 lab-only 改為 1440×900 重測：只加 -nofirststartwizard、Run Minimized 的捷徑仍讓 Calc 最大化在前景](/img/nb-56-calc-wide-foreground.png)
+
+上圖只截到 1440×900 畫面的左上 1024×768 區域；畫面寬度與視窗未最小化（`IsIconic` 為 False）是用 PowerShell 讀取確認的。
+
+![OpenOffice 選項 → 記憶體：勾選「系統啟動時載入 OpenOffice(G)」（快速啟動測試）](/img/nb-55-oo-quickstart-option.png)
+
+![勾選快速啟動重開機登入後：桌面沒有 Calc 視窗](/img/nb-57-quickstart-desktop-no-calc.png)
+:::
+
+::: details 指令做法（選用；PowerShell 建立捷徑未實測）
+在系統管理員 PowerShell 建立同樣的「所有使用者」啟動捷徑：
 
 ```powershell
 $s = New-Object -ComObject WScript.Shell
 ```
 
 ```powershell
-$startup = [Environment]::GetFolderPath("CommonStartup")
+$l = $s.CreateShortcut("$([Environment]::GetFolderPath('CommonStartup'))\OpenOffice Calc.lnk")
 ```
 
 ```powershell
-$l = $s.CreateShortcut("$startup\OpenOffice Calc.lnk")
+$l.TargetPath = 'C:\Program Files (x86)\OpenOffice 4\program\scalc.exe'
 ```
 
 ```powershell
-$l.TargetPath = 'C:\Program Files (x86)\OpenOffice 4\program\soffice.exe'
-```
-
-```powershell
-$l.Arguments = '--calc --minimized --norestore'
+$l.Arguments = '-nofirststartwizard -invisible'
 ```
 
 ```powershell
@@ -373,73 +535,211 @@ $l.WindowStyle = 7
 $l.Save()
 ```
 
-重開機登入後確認 Calc 在背景執行：
+查看背景 Calc 的完整命令列（115 實測在 `cmd` 執行過，輸出 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe" -nofirststartwizard -invisible`）：
 
-```powershell
-tasklist | findstr /i soffice
+```bat
+wmic process where name="scalc.exe" get commandline
 ```
+:::
 
-預期看到 `soffice.exe` 與 `soffice.bin`（若有 `scalc.exe` 也可能出現）。若 `--minimized` 仍開出視窗，可改用 `--calc --headless`（完全無視窗；是否被評審視為「啟動 Calc」見考場要求，本指南未實測 `--headless`）。
+## 5. 瀏覽 `www` 與 `internal` 網站（115 實測）
 
-## 5. 連線到伺服器服務（下一輪實測）
+試題對 NB-xx 的要求有三處：
 
-確認 DNS 與網站：
+- 二、6：`https://www.tyai.com.tw` 要讓 NB-xx 也能正常瀏覽，並設為網域內瀏覽器的預設首頁。
+- 三、1：`https://internal.tyai.com.tw` 僅能由 WK-xx 使用 root 帳戶登入，**其他電腦無法瀏覽此網頁**。
+- 評分表第 6 項第 1 款：以 https 訪問網頁（www、internal），並檢查網頁憑證資訊正確。
 
-```powershell
+因此 NB-01 的預期結果是：`www` 正常顯示、沒有憑證警告；`internal` 的憑證同樣受信任，但伺服器拒絕（HTTP 403），看不到站台內容。`internal` 由 Fedora-01 提供，測試前 Host-01 與 Fedora-01 都要開機。
+
+**步驟 1：** 以網域帳號登入 NB-01（本實測為 `IT02`），點工作列的 **Microsoft Edge**。
+
+**步驟 2：** 第一次開 Edge 會出現 **Welcome to the new Microsoft Edge**，按 Enter（115 實測當時頁面上還沒有顯示按鈕）。接著 **Let's set up your new tab page** 按 **Confirm**，此時背後的分頁已經是 `https://www.tyai.com.tw`（圖）；最後 **See your favorites, passwords and more on any device** 按 **Continue without signing in**。
+
+![Edge 第一次啟動：新分頁設定按 Confirm，背後分頁已是 www.tyai.com.tw](/img/nb-40-edge-first-run-homepage.png)
+
+**步驟 3：** 精靈結束後 Edge 自動開啟 `https://www.tyai.com.tw`（Default Domain Policy 的 Edge 首頁設定，見 [登入設定章](/guide/logon)）：藍色兩行字 **崗位號碼：01**、**選手姓名：王小明** 置中，網址列是鎖頭，沒有憑證警告。
+
+![NB-01 Edge 首頁自動開啟 https://www.tyai.com.tw，藍色置中兩行字、無憑證警告](/img/nb-41-www-homepage.png)
+
+**步驟 4：** 檢查 `www` 的憑證：點網址列的鎖頭 → **About www.tyai.com.tw** → **Connection is secure**，顯示 `This site has a valid certificate, issued by a trusted authority.`（圖）→ 點面板右上角的憑證圖示 → **Certificate** 視窗 **General** 索引標籤：**Issued to** `www.tyai.com.tw`、**Issued by** `TYAI-Root-CA`（圖）。按 **OK** 關閉。有效期間依各自簽發日期而定（本實測 `12/23/2026 to 12/22/2028`）。
+
+![Connection is secure：valid certificate, issued by a trusted authority](/img/nb-42-www-connection-secure.png)
+
+![www 憑證：Issued to www.tyai.com.tw、Issued by TYAI-Root-CA](/img/nb-43-www-certificate.png)
+
+**步驟 5：** 在網址列輸入 `https://internal.tyai.com.tw` → Enter。**不會**跳出登入視窗，也沒有憑證警告，畫面是藍底的 **Fedora Webserver Test Page**（圖）。這是 Fedora 把 403 錯誤頁導向的測試頁（`welcome.conf`），不是站台內容，代表 NB-01 被 `Require ip 172.16.1.220` 擋下，符合「其他電腦無法瀏覽」。不要為了在 NB-01 看到頁面而放寬來源 IP 限制。
+
+![NB-01 開 https://internal.tyai.com.tw：無登入視窗、無憑證警告，顯示 Fedora Webserver Test Page（HTTP 403）](/img/nb-44-internal-test-page.png)
+
+**步驟 6：** 用步驟 4 的方法檢查 `internal` 的憑證：**Issued to** `internal.tyai.com.tw`、**Issued by** `TYAI-Root-CA`（本實測有效期間 `12/24/2026 to 12/23/2028`）。
+
+![internal 憑證：Issued to internal.tyai.com.tw、Issued by TYAI-Root-CA](/img/nb-45-internal-certificate.png)
+
+::: warning 看到 Fedora 測試頁不是失敗
+`internal` 在 NB-01 上看到藍底測試頁才是正確結果。若想確認 HTTP 狀態碼，用下面的 `curl.exe` 看到 `403 Forbidden` 即可；若反而跳出登入視窗或顯示站台內容，代表 Fedora-01 的來源 IP 限制沒有生效（見 [Fedora 章](/guide/linux) 第 4 節）。
+:::
+
+::: details 指令做法（選用，115 已在 NB-01 執行）
+在命令提示字元逐行執行（圖為執行結果）：
+
+```bat
 nslookup www.tyai.com.tw
 ```
 
-```powershell
+```bat
 nslookup internal.tyai.com.tw
 ```
 
-```powershell
-(Invoke-WebRequest https://www.tyai.com.tw -UseBasicParsing).StatusCode
+115 實測分別回 `172.16.1.254` 與 `139.223.1.100`。查 `internal` 時先出現 `DNS request timed out.` 與 `Server: UnKnown`（`Address: 139.223.1.1`），隨後仍給出正確位址，不影響結果（推測是 DNS 伺服器 `139.223.1.1` 沒有反向對應記錄）。
+
+```bat
+curl.exe -s --head https://www.tyai.com.tw/ | findstr /i "http/ server"
 ```
 
-預期：200（根 CA 已由網域 GPO 派送，不應有憑證錯誤）。`internal.tyai.com.tw` 只允許 WK-01，NB-01 連線應得到 403（「其他電腦無法瀏覽」）：
+115 實測：`HTTP/1.1 200 OK`、`Server: Microsoft-IIS/10.0`。
 
-```powershell
-curl.exe https://internal.tyai.com.tw/ -o NUL -w "%{http_code}\n"
+```bat
+curl.exe -s --head https://internal.tyai.com.tw/ | findstr /i "http/ server www-auth"
 ```
 
-預期：`403`（憑證驗證仍通過）。這證明 NB-01 無法瀏覽 Linux 站台，符合題意。
+115 實測：`HTTP/1.1 403 Forbidden`、`Server: Apache/2.4.69 (Fedora Linux) OpenSSL/3.5.1`，沒有 `WWW-Authenticate` 行（所以瀏覽器不會跳登入視窗）。
 
-## 6. 以遠端桌面連線操控 Fedora-01（下一輪實測）
+```bat
+curl.exe -s -o nul -w "www=%{http_code} verify=%{ssl_verify_result}\n" https://www.tyai.com.tw/
+```
 
-Fedora-01 的 GNOME 遠端桌面預設聽 **3389**（題目允許連接埠不拘；見 [Fedora 章](/guide/linux) 第 5 節）。在 NB-01 開「遠端桌面連線」：
+```bat
+curl.exe -s -o nul -w "internal=%{http_code} verify=%{ssl_verify_result}\n" https://internal.tyai.com.tw/
+```
 
-```powershell
+115 實測：`www=200 verify=0`、`internal=403 verify=0`。以上指令都沒有加 `-k`，`curl.exe` 仍能取得狀態碼，表示兩張憑證都通過驗證。
+
+![NB-01 命令提示字元：nslookup internal 回 139.223.1.100，curl.exe 取得 www 200（IIS）、internal 403（Apache）](/img/nb-39-nslookup-curl.png)
+:::
+
+## 6. 以遠端桌面連線操控 Fedora-01（115 實測）
+
+試題第 8 項要求 NB-xx 能以遠端桌面連線操控 Fedora-xx，加密方式與連接埠不拘。115 採用 Fedora 43 內建的 GNOME 遠端桌面（Remote Login，預設 3389 埠，設定見 [Fedora 章](/guide/linux) 第 5 節）。GNOME 遠端桌面預設會自動產生一張自簽憑證（`CN=GNOME`）；由於評分第 6 項要求企業根 CA 也要提供**遠端服務憑證**，115 先把 Fedora-01 的 RDP TLS 憑證換成 `TYAI-Root-CA` 簽發、SAN 為 `DNS:internal.tyai.com.tw` 的 `internal.crt`（與 `internal` 網站同一張），再從 NB-01 以 **DNS 名稱** 連線，就沒有不受信任的憑證警告。實際操作分成「Fedora-01 端更換憑證」與「NB-01 端遠端桌面」兩部分。
+
+**步驟 1（Fedora-01 端準備）：** 確認 Fedora-01 已開機、GNOME 遠端桌面已啟用並監聽 3389。115 實測原設定為自簽 `CN=GNOME`；在 Fedora-01 終端機以 `grdctl --system` 把 RDP 的 TLS 憑證與私鑰改成 `/etc/pki/tls/certs/internal.crt` 與 `/etc/pki/tls/private/internal.key`（指令與完整輸出見下方「指令做法」）。再將 `internal.key` 的擁有者改為 `gnome-remote-desktop` 並重啟 `gnome-remote-desktop` 服務。下圖為 `internal.crt` 的 X509v3 擴充：**Subject Alternative Name 為 `DNS:internal.tyai.com.tw`**、**Extended Key Usage 為 `TLS Web Server Authentication`**，由 `CN=TYAI-Root-CA` 簽發（圖）。
+
+![Fedora-01 終端機：internal.crt 的 SAN 為 DNS:internal.tyai.com.tw，EKU 為 TLS Web Server Authentication](/img/nb-46-fedora-internal-cert-san.png)
+
+**步驟 2（Fedora-01 端檢查）：** 重啟服務後以 `sudo grdctl --system status` 確認 `Status: enabled`、`Port: 3389`、`TLS certificate` 指向 `/etc/pki/tls/certs/internal.crt`、`TLS key` 指向 `/etc/pki/tls/private/internal.key`，指紋由原本自簽憑證的 `71:be:…:c8:f6` 變成 `ae:74:…:7a:7f`（圖）；`sudo ss -lntp | grep 3389` 顯示 `*:3389` 仍在 LISTEN（圖上方）。`sudo grdctl --system status` 的 `TLS certificate/key` 是新憑證路徑，代表設定已生效。
+
+![Fedora-01 終端機：grdctl 狀態顯示 TLS certificate 為 /etc/pki/tls/certs/internal.crt、TLS key 為 /etc/pki/tls/private/internal.key、Port 3389、指紋 ae:74:…](/img/nb-47-fedora-rdp-grdctl-status.png)
+
+**步驟 3（NB-01）：** 以網域帳號 `IT02` 登入 NB-01（115 實測 Host-01 與 Fedora-01 都要開機）。按 `Win + R`，輸入 `mstsc /v:internal.tyai.com.tw:3389` → Enter；也可以從開始功能表開啟「遠端桌面連線」，在 **Computer** 欄輸入 `internal.tyai.com.tw:3389` → **Connect**。啟動後**不會**先出現「無法辨識遠端電腦的身分」憑證警告，而是直接跳到步驟 4 的 Windows Security 輸入認證；按下 OK 後才出現 **Remote Desktop Connection** 的 **Connecting to: internal.tyai.com.tw:3389／Securing remote connection…** 進度視窗。這是因為 `TYAI-Root-CA` 已透過 Default Domain Policy 放進 NB-01 的信任根憑證，且憑證 SAN 與 `internal.tyai.com.tw` 相符。
+
+**步驟 4：** 出現 **Windows Security** 的 **Enter your credentials**，文字為 `These credentials will be used to connect to internal.tyai.com.tw.`，預設顯示目前網域帳號 `TYAI\IT02`（圖）。點 **More choices** → **Use a different account**，**User name** 輸入 `labadmin`（Domain 維持 `TYAI`），**Password** 輸入 `Skills@2026`（GNOME 遠端桌面 Login Details 設定的 NLA 帳密，見 [Fedora 章](/guide/linux) 第 5 節）；可先按眼睛圖示確認密碼，再按 **OK**。
+
+![Windows Security：Enter your credentials，These credentials will be used to connect to internal.tyai.com.tw](/img/nb-48-mstsc-credentials-dns.png)
+
+**步驟 5：** 連線後 GNOME 會顯示 **Continue With Insecure Connection?**（這是 GNOME 遠端桌面對 RDSTLS 的提示，不是憑證錯誤；上方連線列顯示 `internal.tyai.com.tw`），按 **Continue**（圖）。若直接按 **Disconnect** 會中斷連線重來。
+
+![GNOME 遠端桌面：Continue With Insecure Connection? 按 Continue，上方連線列為 internal.tyai.com.tw](/img/nb-49-rdp-continue-insecure.png)
+
+**步驟 6：** 進入 Fedora 的 GDM 登入畫面（上方連線列顯示 `internal.tyai.com.tw`，使用者清單可捲動，也有 **Not listed?**）。115 實測點選 **RD01** → 在密碼欄輸入 `RD2026@`（按眼睛圖示確認，圖）→ Enter。
+- 若選 `labadmin` 且本機已登入 GNOME，會先出現 **Session Already Running**；按 **Force Stop** 會結束本機工作階段。但 115 在 NB-01 實測按 Force Stop 後，以 `labadmin` 遠端登入停在黑畫面約 1 分鐘未進入桌面（原因未查明，推測與原工作階段尚未完全結束有關），改用 `RD01` 立即成功。遇到相同情況可改用其他 RD 帳號，或先回本機登出 `labadmin` 再連。
+
+![GDM：選 RD01 後的密碼輸入畫面，輸入 RD2026@ 並確認](/img/nb-50-rdp-rd01-password.png)
+
+**步驟 7：** 登入後出現 GNOME 桌面（115 為火箭升空桌布）。首次遠端登入可能先後出現兩個 polkit **Authentication Required** 視窗：`Authentication is required to update metadata` 與 `Authentication is required to update information about software`；115 實測各按一次 **Esc** 取消（等同按 Cancel），即可進入桌面（若畫面下方按鈕被 RDP 視窗的捲軸遮住，用 Esc 較方便）。此時桌面、滑鼠與鍵盤都由 NB-01 的遠端桌面視窗操控。
+
+**步驟 8：** 開啟終端機：在 GNOME 桌面叫出搜尋（上方 **Type to search**）輸入 `terminal` → 在搜尋結果點 **Terminal** 或按 Enter。終端機提示字元應為 `RD01@Fedora-01:~$`；輸入 `hostname` → Enter，回傳 `Fedora-01`（圖），證明確實是從 NB-01 遠端操控 Fedora-01。此時 NB-01 上的遠端桌面視窗是還原的視窗（1024×768 畫面中約 780×580，底部有水平捲軸），不是全螢幕；上方連線列顯示 `internal.tyai.com.tw:3389 - Remote Desktop Connection`。
+
+![NB-01 遠端桌面中的 Fedora-01：終端機 hostname 回 Fedora-01](/img/nb-51-rdp-hostname-fedora01.png)
+
+**步驟 9（可選，了解以 IP 連線的警示）：** 若改用 `mstsc /v:139.223.1.100:3389`，Windows Security 一樣先要求 `labadmin`／`Skills@2026`；通過後會跳出橘色盾牌的 **The identity of the remote computer cannot be verified. Do you want to connect anyway?**，**Name mismatch** 顯示 `Requested remote computer: 139.223.1.100`、`Name in the certificate from the remote computer: internal.tyai.com.tw`，**Certificate errors** 顯示 `The server name on the certificate is incorrect.`（圖）。點 **View certificate…** 可看到 **Issued to: `internal.tyai.com.tw`**、**Issued by: `TYAI-Root-CA`**、**Valid from `12/24/2026` to `12/23/2028`**（圖），表示憑證本身受信任，只是名稱不符（憑證 SAN 只有 `internal.tyai.com.tw`，沒有 IP）。按 **OK** 後按 **No** 取消連線，正式操作請用 `internal.tyai.com.tw:3389`。
+
+![以 IP 139.223.1.100 連線：Name mismatch，憑證名稱 internal.tyai.com.tw 與要求的 139.223.1.100 不符](/img/nb-52-rdp-ip-name-mismatch.png)
+
+![憑證對話框：Issued to internal.tyai.com.tw、Issued by TYAI-Root-CA、Valid from 12/24/2026 to 12/23/2028](/img/nb-53-rdp-cert-tyai-root-ca.png)
+
+::: warning 以 DNS 名稱連線，不要用 IP 消除警告
+評分第 6 項要看遠端服務憑證是由企業根 CA 簽發；本指南以 DNS 名稱 `internal.tyai.com.tw:3389` 連線，憑證鏈與名稱都吻合，所以沒有憑證警告。用 IP 連線出現的名稱不符警告是預期現象，仍可接續連線，但考場建議用 DNS 名稱。若回到尚未更換憑證的預設自簽狀態（`CN=GNOME`），會改跳「無法辨識遠端電腦的身分」警告，按 **是(Y)** 仍可連線（見 [Fedora 章](/guide/linux) 5.2）。
+:::
+
+::: details 指令做法（選用，115 已在 Fedora-01 終端機與 NB-01 實測）：更換 RDP 憑證與檢查
+以下在 Fedora-01 終端機執行（每行一個指令）；`sudo` 密碼為 `labadmin` 的 `Skills@2026`。115 實測以 `sudo grdctl --system …` 執行時**不會**另跳 GNOME 的 Authentication Required 視窗；只有輸出 `Init TPM credentials failed because No TPM device found, using GKeyFile as fallback.`（VM 無 TPM 的正常訊息）。
+
+先在 NB-01 更換前的狀態確認（115 實測：`TLS certificate` 指向 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/certificates/rdp-tls.crt`、`TLS key` 指向同目錄 `rdp-tls.key`、指紋 `71:be:…:c8:f6`）：
+
+```bash
+sudo grdctl --system status
+```
+
+確認 `internal.crt` 的簽發者、主體、效期與 SAN（115 實測：issuer `CN=TYAI-Root-CA`、subject `CN=internal.tyai.com.tw`、notAfter `Dec 23 02:31:51 2028 GMT`；`-text` 可見 `X509v3 Subject Alternative Name: DNS:internal.tyai.com.tw` 與 `TLS Web Server Authentication`）：
+
+```bash
+openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -issuer -subject -enddate
+```
+
+```bash
+openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -text
+```
+
+把 RDP 的 TLS 憑證與私鑰換成企業根 CA 簽發的那一張（115 實測指令執行後回到提示字元，無錯誤）：
+
+```bash
+sudo grdctl --system rdp set-tls-cert /etc/pki/tls/certs/internal.crt
+```
+
+```bash
+sudo grdctl --system rdp set-tls-key /etc/pki/tls/private/internal.key
+```
+
+`internal.key` 原為 `root:root` 0600，`gnome-remote-desktop` 服務使用者讀不到，必須改擁有者（115 實測後 `ls -l` 顯示 `gnome-remote-desktop gnome-remote-desktop`）：
+
+```bash
+sudo chown gnome-remote-desktop:gnome-remote-desktop /etc/pki/tls/private/internal.key
+```
+
+重啟服務並確認仍監聽 3389（115 實測 `*:3389` LISTEN，`users:(("gnome-remote-de",pid=11258,fd=9))`，pid 每次重啟不同）：
+
+```bash
+sudo systemctl restart gnome-remote-desktop
+```
+
+```bash
+sudo ss -lntp | grep 3389
+```
+
+```bash
+sudo grdctl --system status
+```
+
+115 實測最後一次 `status` 顯示 `Status: enabled`、`Port: 3389`、`TLS certificate: /etc/pki/tls/certs/internal.crt`、`TLS key: /etc/pki/tls/private/internal.key`、`TLS fingerprint: ae:74:e6:39:55:eb:dd:5b:e4:ef:7f:42:71:92:b5:0b:f8:2c:cf:c7:0f:8:43:26:9b:a3:58:67:a3:7f:7a:7f`。`grdctl` 設定後原本 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/grd.conf` 已不在原路徑（實際存放位置未進一步追查，推測由 `grdctl`／D-Bus 管理）。
+
+NB-01 端 115 實測是用 `Win + R` 輸入下列命令啟動遠端桌面連線；進入遠端 GNOME 桌上的終端機後執行的驗證指令：
+
+```text
 mstsc /v:internal.tyai.com.tw:3389
 ```
 
-或直接用 IP：
-
-```powershell
-mstsc /v:139.223.1.100:3389
+```bash
+hostname
 ```
 
-IP 連線會跳一次憑證名稱不符警告（憑證名稱是 `internal.tyai.com.tw`），因為鏈結到受信任的 `TYAI-Root-CA` 仍可繼續；用名稱連線則沒有此警告。帳密視窗輸入 GNOME 遠端桌面設定的 NLA 帳密（本指南 `.\labadmin`／`Skills@2026`），連上後 GNOME 可能出現「Continue With Insecure Connection?」按 Continue，看到 GDM 登入畫面後即可登入 `RD01`／`RD2026@` 或 `labadmin` 操控桌面。
-
-::: warning 本輪狀態（下一輪實測）
-NB-01 已完成第 1–2 節（基本設定與加入網域）；本節 RDP 連線與第 5 節網站瀏覽將於下一輪在 NB-01 上實測。先前實驗室以 Host-01 代替 NB-01 的 `mstsc` 測試結果見 [Fedora 章](/guide/linux) 第 7 節；**NB-01 本身連線列為下一輪實測**。
+Fedora 端終端機回 `Fedora-01`。若以 IP 測試，`mstsc /v:139.223.1.100:3389` 會出現上方步驟 9 的 Name mismatch 警告；檢視憑證可見 Issued by `TYAI-Root-CA`。
 :::
 
 ## 7. 重開機後檢查清單
 
-::: note 本輪已確認第 1–2 節項目
-2026-12-25 已於 NB-01 確認主機名稱／網域加入／AD 登入／自動檔案總管、`NBuser` 只屬於 `Users` 與密碼設定、WAN `139.223.1.200/24` 與閘道／DNS `139.223.1.1`；桌面文字、OpenOffice、網站與 RDP 列為下一輪實測。
+::: note 本輪已確認第 1–6 節項目
+2026-12-25 已於 NB-01 確認主機名稱／網域加入／AD 登入／自動檔案總管、`NBuser` 只屬於 `Users` 與密碼設定、WAN `139.223.1.200/24` 與閘道／DNS `139.223.1.1`；桌面文字以「設定 → Personalization → Background」套用後，登出再登入與重開機都保留（見第 3 節）；OpenOffice 只裝 Calc、Draw，背景 Calc 在重開機與登出再登入後都由 `tasklist` 確認（見第 4 節；背景執行時手動開 Calc 不出現視窗；2026-12-26 另在 VirtualBox lab-only 調寬至 1280×800／1440×900 測只加 -nofirststartwizard＋Run Minimized 仍為前景、快速啟動只載入 Office 常駐不算 Calc，故維持 -invisible）；Edge 首頁自動開 `https://www.tyai.com.tw`、`internal` 回 403，兩張憑證都由 `TYAI-Root-CA` 簽發且無警告（見第 5 節）；遠端桌面先將 Fedora-01 的 RDP 憑證換成 `TYAI-Root-CA` 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME、以 `RD01`／`RD2026@` 登入桌面，終端機 `hostname` 回 `Fedora-01`；以 IP `139.223.1.100` 連線會顯示名稱不符警告與企業根 CA 憑證（見第 6 節）。
 :::
 
 - [ ] 主機名稱 `NB-01`，已加入 `tyai.com.tw`，可用 AD 帳號登入
 - [ ] 本機 `NBuser` 存在且屬於 `Users`（`net user NBuser`）
 - [ ] WAN IP `139.223.1.200/24`、閘道與 DNS `139.223.1.1`
-- [ ] 桌面文字為黑色標楷體 72 號，含科別名稱、崗位號碼、選手姓名
-- [ ] 只有 OpenOffice Calc 與 Draw
-- [ ] 重開機後 `tasklist | findstr soffice` 有背景 Calc
+- [ ] 桌面文字為黑色標楷體 72 號，含科別名稱、崗位號碼、選手姓名；登出再登入、重開機後仍在
+- [ ] OpenOffice 開始功能表資料夾只有 Calc、Draw（與一定會有的 OpenOffice 啟動中心）
+- [ ] 重開機登入後桌面沒有 Calc 視窗，`tasklist /v | findstr /i "soffice scalc"` 有 `scalc.exe`、`soffice.bin`（以 `-nofirststartwizard -invisible` 捷徑；背景執行時手動開 Calc 不出現視窗，見第 4 節）
 - [ ] 登入後自動開啟檔案總管（GPO），初次登入無動畫
-- [ ] `https://www.tyai.com.tw` 可瀏覽、`https://internal.tyai.com.tw` 回 403
-- [ ] `mstsc` 可連 `139.223.1.100:3389` 操控 Fedora-01
+- [ ] Edge 首頁自動開 `https://www.tyai.com.tw` 且無憑證警告；`https://internal.tyai.com.tw` 不跳登入視窗、回 403（Fedora 測試頁），兩張憑證 Issued by `TYAI-Root-CA`
+- [ ] `mstsc` 可連 `internal.tyai.com.tw:3389`（憑證由 `TYAI-Root-CA` 簽發、無憑證警告）操控 Fedora-01；以 IP `139.223.1.100:3389` 連線會出現名稱不符警告，仍可連線
 
 ## 8. 實測範圍摘要
 
@@ -447,7 +747,10 @@ NB-01 已完成第 1–2 節（基本設定與加入網域）；本節 RDP 連�
 
 - 第 1 節基本設定：**GUI 實測**。Administrator／`Skills@2026` 登入成功；`lusrmgr.msc` 確認 `NBuser` 存在，修正為只屬於 `Users` 並重設密碼 `Skills2026@`；`sysdm.cpl` 確認電腦名稱 `NB-01`；`ncpa.cpl` 確認網卡 `WAN`，IPv4 由自動取得改為 `139.223.1.200/24`、閘道與 DNS `139.223.1.1`；`cmd` 實測 `ipconfig`、`ping 172.16.1.254`（4/4）、`nslookup tyai.com.tw`（回 `139.223.1.1` 與 `172.16.1.254`）。
 - 第 2 節加入網域：**GUI 實測**。`sysdm.cpl` → Domain `tyai.com.tw` → Windows Security `TYAI\Administrator`／`Skills@2026` → `Welcome to the tyai.com.tw domain.` → 重開機 → **Other user** 以 `IT02`／`IT2026@`（Sign in to: TYAI）登入 → **File Explorer** 自動開啟 Quick access、`whoami` 顯示 `tyai\it02`。
-- 第 3–6 節（桌面黑色標楷體 72 號字、OpenOffice 只裝 Calc／Draw 與背景啟動、`www`／`internal` 瀏覽、NB-01 RDP 操控 Fedora-01）：**下一輪實測**，尚未在 NB-01 上操作。
+- 第 3 節桌面文字：**GUI 實測**。英文版 Windows 先以 **Install for all users** 安裝 `kaiu.ttf`、`intl.cpl` 系統語系改 **Chinese (Traditional, Taiwan)** 並重開機後，小畫家字型清單出現「標楷體」，72 號黑字以楷書顯示，存成 `Pictures\NB-WALL.png`。小畫家 **File → Set as desktop background → Fill** 當下有效，但登出再登入後被還原成預設圖（登錄 `Wallpaper` 變回 `img0.jpg`、主題仍是 `aero.theme`）；改用 **Settings → Personalization → Background → Browse photos**、**Fill** 後，登出再登入與重開機都保留（主題變成 `Custom.theme`）。被還原的確切原因未查明（推測與佈景主題有關）；NB-01 未啟用，但「設定」的背景頁可正常操作。
+- 第 4 節 OpenOffice：**GUI 實測**。OpenOffice 4.1.17（zh-TW）以 `IT02` 執行、UAC 用 `Administrator`；解壓縮視窗內文為亂碼方塊，安裝精靈中文正常。**自訂(S)** → Writer、Impress、Base、Math 設為 **無法使用此功能。**，可選程式元件維持預設（ActiveX 控制項預設不裝），取消桌面啟動連結。開始功能表資料夾為 `OpenOffice Calc`、`OpenOffice Draw`、`OpenOffice` 三個捷徑。背景啟動：Calc 捷徑複製到 `shell:common startup`，Target 加 `-nofirststartwizard -invisible`、Run 設 Minimized；重開機與登出再登入後桌面都沒有 Calc 視窗，`tasklist` 有 `scalc.exe`、`soffice.exe`、`soffice.bin`。實測觀察：只設 Minimized 時第一次登入出現的是第一次啟動精靈；加 `-nofirststartwizard` 後在 1024×768 畫面 Calc 最大化在前景；背景實例執行時以「執行」開 `scalc.exe`、從開始功能表開 `OpenOffice Calc`、連按兩下新的 `.ods` 檔都不出現 Calc 視窗（等待 45／65／65 秒，`tasklist /v` 程序編號與視窗標題不變）。2026-12-26 補測（lab-only，僅在 VirtualBox）：以 `VBoxManage setextradata` 的 `VBoxInternal2/EfiGraphicsResolution` 把 NB-01 顯示改成 1280×800 與 1440×900（`CustomVideoMode1 1366x768x32` 等與 EFI 1366×768 無效），重測只加 `-nofirststartwizard`、Run Minimized 的 Startup 捷徑，重開機登入後 Calc 仍最大化在前景（`IsIconic=False`），所以 Minimized 方法不可行；另測 OpenOffice 快速啟動（選項 → 記憶體 → 系統啟動時載入 OpenOffice），重開機後只有 `-quickstart` 的 `soffice.exe`／`soffice.bin`（視窗標題 `OpenOffice 4.1.17`）、沒有 `scalc.exe` 或 Calc 視窗，但從開始功能表手動開 Calc 可正常使用；判斷快速啟動不算「背景啟動 Calc」。測試完已還原顯示 1024×768、取消快速啟動並還原 `-nofirststartwizard -invisible` 捷徑，重開機驗證 `scalc.exe`／`soffice.exe`／`soffice.bin` 在背景執行且無 Calc 視窗。這個方法**不依賴螢幕寬度**；上述寬螢幕實驗只在 VirtualBox 改顯示做過，未在實體筆電（≥1366）驗證。原始 1024×768 時 Settings 的 Display resolution 下拉為灰色（圖 nb-54），工作管理員畫面未實測（以 `tasklist` 代替）。
+- 第 5 節瀏覽 `www`／`internal`：**GUI 實測**（Host-01 IIS 與 Fedora-01 httpd 同時開機，WK-01 關機）。`IT02` 第一次開 Edge 經過 Welcome → **Confirm** → **Continue without signing in** 後，自動開啟 `https://www.tyai.com.tw`（藍色置中兩行字、鎖頭、無警告）；憑證 Issued to `www.tyai.com.tw`、Issued by `TYAI-Root-CA`。`https://internal.tyai.com.tw` 不跳登入視窗、無憑證警告，顯示 Fedora Webserver Test Page；憑證 Issued to `internal.tyai.com.tw`、Issued by `TYAI-Root-CA`。命令提示字元：`nslookup` 回 `172.16.1.254`／`139.223.1.100`，`curl.exe`（不加 `-k`）`www` 200（`Microsoft-IIS/10.0`）、`internal` 403（`Apache/2.4.69`）。結果與試題預期相符，未修改任何伺服器設定。
+- 第 6 節以遠端桌面連線操控 Fedora-01：**GUI 實測**（2026-12-25 補測）。先於 Fedora-01 終端機確認 `internal.crt` 的 SAN `DNS:internal.tyai.com.tw`、EKU `TLS Web Server Authentication`、Issuer `TYAI-Root-CA`，以 `sudo grdctl --system rdp set-tls-cert /etc/pki/tls/certs/internal.crt` 與 `set-tls-key /etc/pki/tls/private/internal.key` 換掉原本自簽 `CN=GNOME` 的 RDP 憑證（指紋 `71:be:…` → `ae:74:…`），`chown gnome-remote-desktop:gnome-remote-desktop /etc/pki/tls/private/internal.key`、重啟 `gnome-remote-desktop` 後仍監聽 3389。NB-01 以 `mstsc /v:internal.tyai.com.tw:3389` 連線，Windows Security 用「More choices → Use a different account」輸入 `labadmin`／`Skills@2026`，**未出現憑證警告**；GNOME 端出現 **Continue With Insecure Connection?** 按 Continue，GDM 選 `RD01`／`RD2026@`，關閉兩個 polkit 提示後進入桌面，開啟 Terminal 執行 `hostname` 回 `Fedora-01`。以 `mstsc /v:139.223.1.100:3389` 測試時出現 **Name mismatch** 警告（要求 `139.223.1.100`、憑證名稱 `internal.tyai.com.tw`），View certificate 顯示 Issued by `TYAI-Root-CA`、有效期間 `12/24/2026 to 12/23/2028`，按 No 取消。另觀察：以 `labadmin` 按 Force Stop 後遠端登入停在黑畫面約 1 分鐘，改用 `RD01` 成功（原因未查明）；RDP 視窗在 NB-01 畫面為還原視窗而非全螢幕。
 - 註：本章 115 實測為英文版 Windows 11；實體考場筆電的系統版本、光碟機與網路卡名稱可能不同，操作流程相同。
 
 ## 對應評分
@@ -455,4 +758,5 @@ NB-01 已完成第 1–2 節（基本設定與加入網域）；本節 RDP 連�
 > **第 3 項｜NB-xx 桌面文字設定、OpenOffice 軟體安裝 Calc、Draw｜10 分**
 > 桌面黑色標楷體 72 號字含科別名稱、崗位號碼、選手姓名；OpenOffice 只裝 Calc、Draw，重開機時自動於背景啟動 Calc。
 > **第 5 項第 2 款**：NB-xx 加入 AD、可透過 AD 登入，登入後自動啟動檔案總管。
+> **第 6 項第 1 款**：提供 https 協定訪問網頁（www、internal），並檢查網頁憑證資訊正確。
 > **第 8 項**：NB-xx 遠端桌面連線操控 Fedora-xx。

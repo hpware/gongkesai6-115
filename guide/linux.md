@@ -742,7 +742,7 @@ sudo ss -lntp | grep -E ':80|:443'
 | WK-01 帶錯密碼 | 172.16.1.220 | `401` |
 | Host-01（`139.223.1.1` 或 `172.16.1.254`） | 非 .220 | `403`（設計如此，TLS 驗證仍通過） |
 | Fedora-01 本機（`139.223.1.100`） | 139.223.1.100 | `403` |
-| NB-01（`139.223.1.200`） | 139.223.1.200 | `403`（「其他電腦無法瀏覽」） |
+| NB-01（`139.223.1.200`） | 139.223.1.200 | `403`（「其他電腦無法瀏覽」；115 已在 NB-01 實測，不跳登入視窗） |
 
 在 WK-01 上（Windows PowerShell 5.1 的 `curl` 是 `Invoke-WebRequest` 別名，要用 `curl.exe`；**不要加 `-k`**）：
 
@@ -765,7 +765,7 @@ curl.exe https://internal.tyai.com.tw/ -o NUL -w "%{http_code}\n"
 - **憑證信任修正**：初次不加 `-k` 執行 curl 時出現 `SSL certificate problem: self-signed certificate in certificate chain`，檢查發現 `/etc/pki/ca-trust/source/anchors/` 為空。補跑 4.8 的 `sudo cp ... anchors/tyai-root-ca.crt` 與 `sudo update-ca-trust` 後，`curl` 內網站台回傳 `http=403`、`www` 回傳 `www=200`（截圖 `linux-31`）。
 - **403 頁面內容說明**：Fedora 43 預設的 `/etc/httpd/conf.d/welcome.conf` 會把 403 錯誤頁導向藍底「Fedora Webserver Test Page」，因此 Firefox／Edge 看到測試頁時別以為設定失敗——實際 HTTP 狀態仍為 403（可透過 curl 或 Page Info 確認）。
 - **Host-01 403**：以 Edge 開啟 `https://internal.tyai.com.tw/` 無憑證警告並顯示 Fedora Webserver Test Page（截圖 `linux-37`）；命令提示字元執行 `curl.exe -k -I https://internal.tyai.com.tw/` 回傳 `HTTP/1.1 403 Forbidden`（`Server: Apache/2.4.69 (Fedora Linux) OpenSSL/3.5.1`、`Content-Length: 8484`；截圖 `linux-38`）。
-- **WK-01（115 實測）**：在 WK-01 與 Fedora-01 同時開機下，WK-01 以 Edge 開啟 `https://internal.tyai.com.tw` 無憑證警告並跳出 `Sign in to access this site`，輸入 `root`／`Skills@2026` 顯示 `/var/www/linux` 頁面（`internal.tyai.com.tw`／`Fedora · Fedora-01`）；Edge 預設首頁 `https://www.tyai.com.tw` 也正常顯示藍色 H3 頁面。在 WK-01 命令提示字元執行 `curl.exe -s -I` 測試結果：錯密碼 `root:WrongPass` 回 `HTTP/1.1 401 Unauthorized`、`root:Skills@2026` 回 `HTTP/1.1 200 OK`、無帳密回 `HTTP/1.1 401 Unauthorized`、`https://www.tyai.com.tw/` 回 `HTTP/1.1 200 OK`（截圖見 [WK 章](/guide/wk) `wk-23`～`wk-26`）。**NB-01 的 403 仍為未實測**。
+- **WK-01（115 實測）**：在 WK-01 與 Fedora-01 同時開機下，WK-01 以 Edge 開啟 `https://internal.tyai.com.tw` 無憑證警告並跳出 `Sign in to access this site`，輸入 `root`／`Skills@2026` 顯示 `/var/www/linux` 頁面（`internal.tyai.com.tw`／`Fedora · Fedora-01`）；Edge 預設首頁 `https://www.tyai.com.tw` 也正常顯示藍色 H3 頁面。在 WK-01 命令提示字元執行 `curl.exe -s -I` 測試結果：錯密碼 `root:WrongPass` 回 `HTTP/1.1 401 Unauthorized`、`root:Skills@2026` 回 `HTTP/1.1 200 OK`、無帳密回 `HTTP/1.1 401 Unauthorized`、`https://www.tyai.com.tw/` 回 `HTTP/1.1 200 OK`（截圖見 [WK 章](/guide/wk) `wk-23`～`wk-26`）。**NB-01（115 實測）**：NB-01 以 Edge 開啟 `https://internal.tyai.com.tw` 不跳登入視窗、無憑證警告，顯示 Fedora Webserver Test Page，憑證 Issued by `TYAI-Root-CA`；`curl.exe -s --head` 回 `HTTP/1.1 403 Forbidden`（見 [NB 章](/guide/notebook) 第 5 節 `nb-44`、`nb-45`）。
 - **115 補充**：`require ip 172.16.1.220` 會使 Fedora-01 本機與 Host-01 在授權階段即被拒絕（403）；這完全符合題意，切勿為了在本機看到頁面而放寬來源 IP 限制。
 :::
 
@@ -811,8 +811,8 @@ sudo update-ca-trust
 
 ## 5. 遠端桌面（GNOME 內建 RDP，預設 3389 埠）
 
-> **115 狀態：已完成（2026-12-25）。**
-> 透過 GNOME Settings → System → Remote Desktop → Remote Login 啟用系統 RDP（Hostname `Fedora-01`、Port `3389`），並將 Login Details 設為 `labadmin`／`Skills@2026`。於 Fedora-01 終端機執行 `sudo systemctl restart gnome-remote-desktop` 載入新帳密後，由 Host-01 的「遠端桌面連線」（mstsc）連線至 `139.223.1.100`，成功進入 GNOME 登入畫面，並分別以 `labadmin`／`Skills@2026` 與 `RD01`／`RD2026@` 登入桌面、執行 `whoami` 驗證（截圖 `linux-45`–`linux-50`）。**NB-01 本身未實測**：因實驗室無實體 NB，本節由同屬 WAN 網段的 **Host-01 代替 NB-01** 進行跨機實測。
+> **115 狀態：已完成（2026-12-25；NB-01 補測完成）。**
+> 透過 GNOME Settings → System → Remote Desktop → Remote Login 啟用系統 RDP（Hostname `Fedora-01`、Port `3389`），並將 Login Details 設為 `labadmin`／`Skills@2026`。於 Fedora-01 終端機執行 `sudo systemctl restart gnome-remote-desktop` 載入新帳密後，由 Host-01 的「遠端桌面連線」（mstsc）連線至 `139.223.1.100`，成功進入 GNOME 登入畫面，並分別以 `labadmin`／`Skills@2026` 與 `RD01`／`RD2026@` 登入桌面、執行 `whoami` 驗證（截圖 `linux-45`–`linux-50`）。**2026-12-25 再補測**：先照 5.5 把遠端桌面 TLS 憑證由自簽 `CN=GNOME` 換成 `TYAI-Root-CA` 簽發的 `internal.crt`，由 **NB-01**（VirtualBox 代替）以 `mstsc /v:internal.tyai.com.tw:3389` 連線，**沒有憑證警告**，以 `RD01`／`RD2026@` 登入 GNOME 桌面、終端機執行 `hostname` 回 `Fedora-01`（見 [NB 章](/guide/notebook) 第 6 節，截圖 `nb-46`–`nb-53`）。上述 Host-01 的 `linux-45` 自簽警告是**換憑證前**的紀錄；換憑證後用 IP `139.223.1.100` 連線仍會出現「名稱不符」警告（`nb-52`）。
 >
 > **0x4 錯誤排解關鍵**：在 GUI 設完 Remote Login 的 Login Details 後，`gnome-remote-desktop` 服務不會自動重載 `credentials.ini`，導致 `journalctl -u gnome-remote-desktop` 記錄 `[RDP] Credentials are not set, denying client`，Windows 端隨即跳出「發生內部錯誤 0x4」。只要重啟 `gnome-remote-desktop`（或重新開機）讓服務重新載入帳密即可順利連線；後續的自簽憑證警告與 Continue With Insecure Connection? 提示詳見 5.2（舊的 0x4 待測筆記已移除）。
 
@@ -836,7 +836,7 @@ sudo update-ca-trust
 
 1. 在 Host-01 開啟開始功能表搜尋 `mstsc`，啟動「遠端桌面連線」，於電腦(C) 輸入 `139.223.1.100` → 按連線(N)。
 2. 出現 Windows 安全性「輸入您的認證」時，若預設停在網域帳號 `TYAI\Administrator`，請點選 **其他選擇** → **使用其他帳戶**，輸入使用者名稱 `labadmin` 與密碼 `Skills@2026`（視窗下方仍顯示網域 `TYAI`，115 實測可正常連線）→ 按確定。
-3. 跳出「**無法辨識遠端電腦的身分，您還要連線嗎？**」視窗，憑證名稱為 `GNOME`——這是 GNOME Remote Desktop 自動產生的自簽憑證，不受 Windows 信任，並非考場錯誤。按 **是(Y)** 繼續（可順手勾選「不要再問我是否要連線到這部電腦(D)」）。
+3. 跳出「**無法辨識遠端電腦的身分，您還要連線嗎？**」視窗，憑證名稱為 `GNOME`——這是 GNOME Remote Desktop 自動產生的自簽憑證，不受 Windows 信任，並非考場錯誤。按 **是(Y)** 繼續（可順手勾選「不要再問我是否要連線到這部電腦(D)」）。**若已依 5.5 換成企業根 CA 簽發且 SAN 為 `internal.tyai.com.tw` 的憑證，用 DNS 名稱連線就不會出現這個警告；仍用 IP 連線則會改跳「名稱不符」警告，憑證簽發者顯示 `TYAI-Root-CA`（見 [NB 章](/guide/notebook) 第 6 節）。**
 4. GNOME 端會接著顯示「**Continue With Insecure Connection?**」（RDSTLS 提示），點選 **Continue**。
 5. 成功進入 Fedora 的 GNOME 登入畫面（GDM），上方連線列顯示 `139.223.1.100`，使用者清單列出 `labadmin` 與 `RD01`–`RD100`（可用滑鼠滾輪捲動）。
 6. 點選 `labadmin` → 輸入密碼 `Skills@2026` → 按 Enter（截圖 `linux-47`）。
@@ -899,12 +899,87 @@ sudo firewall-cmd --list-all
 **115 實測結果**：
 - `sudo ss -lntp | grep 3389` 顯示 `gnome-remote-daemon` 正監聽 `*:3389`。
 - `sudo firewall-cmd --list-all` 的 FedoraWorkstation 區域預設已放行 `ports: 1025-65535/udp 1025-65535/tcp`（涵蓋 3389），因此不需額外新增防火牆規則。
-- `sudo grdctl --system status` 顯示 `Status: enabled`、`Port: 3389`、TLS 憑證為 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/certificates/rdp-tls.crt`（`subject=CN=GNOME`、自簽、效期至 2028-12-23），以及 `Username: (hidden)`、`Password: (hidden)`。
+- `sudo grdctl --system status` 顯示 `Status: enabled`、`Port: 3389`、TLS 憑證為 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/certificates/rdp-tls.crt`（`subject=CN=GNOME`、自簽、效期至 2028-12-23），以及 `Username: (hidden)`、`Password: (hidden)`。**這是換憑證前的狀態**；2026-12-25 已依 5.5 改成 `/etc/pki/tls/certs/internal.crt`／`internal.key`，指紋由 `71:be:…:c8:f6` 變成 `ae:74:…:7a:7f`。
 - 執行 `grdctl` 時印出 `Init TPM credentials failed because No TPM device found, using GKeyFile as fallback.`，這是虛擬機未配置 TPM 的正常訊息。**修改 GUI 或 `grdctl` 帳密後務必重啟 `gnome-remote-desktop`，否則舊服務仍會回報 `Credentials are not set`。**
 :::
 
 ::: details 方式 B：xrdp（選配，未實測 115）
 若要改用 xrdp，需離線安裝 `xrdp xorgxrdp xrdp-selinux` 與 X11 桌面（以套件名稱安裝 `xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal`，離線 repo 沒有 comps 群組不能用 `@xfce-desktop`），再 `systemctl enable --now xrdp`。預設聽 3389，不用改埠。Fedora 43 Workstation 只有 Wayland，xrdp 需要另外裝 X11 桌面；114 年只測過套件下載與安裝，未完整登入驗證。
+:::
+
+### 5.5 把遠端桌面 TLS 憑證換成企業根 CA 簽發的 `internal.crt`（115 已在 Fedora-01 與 NB-01 實測）
+
+**為什麼要換**：GNOME 遠端桌面第一次啟用時會自動產生自簽憑證（`CN=GNOME`），Windows 連線會跳「無法辨識遠端電腦的身分」。試題第 6 項要求企業根 CA 也要負責**遠端服務憑證**（第 8 項則只要求 NB-xx 可遠端桌面操控 Fedora-xx，加密方式不拘）。115 的做法是直接沿用第 4.3 節由 `TYAI-Root-CA` 簽發、SAN 為 `DNS:internal.tyai.com.tw` 的 `internal.crt` 與 `internal.key`（與 `internal` 網站同一張），換掉 `rdp-tls.crt/.key`。
+
+**步驟 1：** 確認 `internal.crt` 的簽發者、SAN 與 Extended Key Usage（115 實測：Issuer `DC=tw, DC=com, DC=tyai, CN=TYAI-Root-CA`、Subject `C=TW, O=TYAI, CN=internal.tyai.com.tw`、`Not After: Dec 23 02:31:51 2028 GMT`；`-text` 可見 `X509v3 Subject Alternative Name: DNS:internal.tyai.com.tw`、`X509v3 Extended Key Usage: TLS Web Server Authentication`，截圖 `nb-46`）。檔名與權限原為 `/etc/pki/tls/certs/internal.crt`（`root:root 0644`）、`/etc/pki/tls/private/internal.key`（`root 0600`）。
+
+```bash
+openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -issuer -subject -enddate
+```
+
+```bash
+openssl x509 -in /etc/pki/tls/certs/internal.crt -noout -text
+```
+
+**步驟 2：** 記錄更換前狀態：`sudo grdctl --system status` 顯示 `TLS certificate`／`TLS key` 指向 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/certificates/rdp-tls.crt`／`rdp-tls.key`，指紋 `71:be:…:c8:f6`。
+
+```bash
+sudo grdctl --system status
+```
+
+**步驟 3：** 以 `sudo grdctl --system rdp set-tls-cert` 與 `set-tls-key` 指定新憑證與私鑰。115 實測以 `sudo` 執行時**不會**跳出 GNOME 的 polkit **Authentication Required** 視窗（若不加 `sudo` 直接以 labadmin 執行 `grdctl --system ...`，實測會跳視窗要求 `labadmin` 密碼），兩個指令都只印出 `Init TPM credentials failed because No TPM device found, using GKeyFile as fallback.` 後正常回到提示字元。
+
+```bash
+sudo grdctl --system rdp set-tls-cert /etc/pki/tls/certs/internal.crt
+```
+
+```bash
+sudo grdctl --system rdp set-tls-key /etc/pki/tls/private/internal.key
+```
+
+**步驟 4：** `internal.key` 原本是 `root:root 0600`，`gnome-remote-desktop` 服務使用者讀不到，要改成 `gnome-remote-desktop` 擁有（115 實測後 `ls -l` 顯示擁有者為 `gnome-remote-desktop gnome-remote-desktop`）。
+
+```bash
+sudo chown gnome-remote-desktop:gnome-remote-desktop /etc/pki/tls/private/internal.key
+```
+
+**步驟 5：** 重啟服務讓新憑證生效，再確認 `*:3389` 仍在 LISTEN 且狀態顯示新路徑。115 實測重啟後 `sudo ss -lntp | grep 3389` 顯示 `LISTEN 0 10 *:3389 *:* users:(("gnome-remote-de",pid=11258,fd=9))`（pid 每次重啟不同；截圖 `nb-47`），`sudo grdctl --system status` 顯示 `Status: enabled`、`Port: 3389`、`TLS certificate: /etc/pki/tls/certs/internal.crt`、`TLS key: /etc/pki/tls/private/internal.key`、`TLS fingerprint: ae:74:e6:39:55:eb:dd:5b:e4:ef:7f:42:71:92:b5:0b:f8:2c:cf:c7:0f:8:43:26:9b:a3:58:67:a3:7f:7a:7f`。
+
+```bash
+sudo systemctl restart gnome-remote-desktop
+```
+
+```bash
+sudo ss -lntp | grep 3389
+```
+
+```bash
+sudo grdctl --system status
+```
+
+**步驟 6（NB-01 連線驗證，115 實測）：** 由 NB-01 開「遠端桌面連線」連 `internal.tyai.com.tw:3389`。Windows Security 輸入 GNOME Remote Login 的 NLA 帳密 `labadmin`／`Skills@2026` 後，**不再出現「無法辨識遠端電腦的身分」憑證警告**，直接進到 GNOME 的 **Continue With Insecure Connection?**（RDSTLS 提示，按 Continue）與 GDM；以 `RD01`／`RD2026@` 登入桌面，開終端機執行 `hostname` 回 `Fedora-01`。若用 `mstsc /v:139.223.1.100:3389`，會出現 **Name mismatch** 警告（要求 `139.223.1.100`、憑證名稱 `internal.tyai.com.tw`；Certificate errors：`The server name on the certificate is incorrect.`），View certificate 顯示 Issued by `TYAI-Root-CA`、有效期間 `12/24/2026 to 12/23/2028`，按 No 取消；正式以 DNS 名稱連線。完整 GUI 圖文步驟見 [NB 章](/guide/notebook) 第 6 節（截圖 `nb-48`–`nb-53`）。
+
+::: details 指令做法（選用）：NB-01 端啟動與驗證
+115 實測在 NB-01 的 `Win + R` 輸入：
+
+```text
+mstsc /v:internal.tyai.com.tw:3389
+```
+
+RDP 桌面終端機內執行：
+
+```bash
+hostname
+```
+
+回 `Fedora-01`。
+
+:::
+
+::: note 115 實測小結與注意事項
+- 更換後以 `TYAI-Root-CA` 簽發的 `internal.crt` 建 TLS，Windows 端（NB-01，已由 GPO 信任根 CA）以 DNS 名稱連線時沒有憑證警告；改用 IP 會因名稱不符跳警告（憑證本身仍受信任）。
+- 以 `labadmin` 遠端登入時若本機已有 `labadmin` 圖形工作階段，GDM 會要求 **Force Stop**；115 在 NB-01 按 Force Stop 後遠端桌面停在黑畫面約 1 分鐘（原因未查明，推測與原工作階段收尾有關），改用 `RD01` 立即成功。
+- `grdctl` 設定後原本 `/var/lib/gnome-remote-desktop/.local/share/gnome-remote-desktop/grd.conf` 已不在該路徑（實際設定存放位置未進一步追查，推測由 `grdctl`／D-Bus 管理）；服務重啟後仍正常監聽 3389 且以新憑證完成連線。
 :::
 
 ## 6. 重開機後檢查（評分會重開機）
@@ -913,7 +988,7 @@ sudo firewall-cmd --list-all
 > 執行 `sudo reboot` 重新開機 Fedora-01 後，於本機與 Host-01 完成以下驗證：
 > - **本機狀態**：`hostname` 為 `Fedora-01`、`ip -br addr show Eth0` 為 `Eth0 UP 139.223.1.100/24`（另含 link-local IPv6）、`systemctl is-active httpd gnome-remote-desktop` 皆為 `active`、`systemctl is-enabled` 皆為 `enabled`、`ss -lnt` 顯示 `*:443` 與 `*:3389` 均在 LISTEN（截圖 `linux-53`）。
 > - **跨機連線**：Host-01 以 `curl.exe -k -I https://internal.tyai.com.tw/` 取得 `HTTP/1.1 403 Forbidden`（`Server: Apache/2.4.69 (Fedora Linux) OpenSSL/3.5.1`，截圖 `linux-51`）；Host-01「遠端桌面連線」重新連至 `139.223.1.100` 仍可進入 GNOME 登入畫面，並以 `RD01`／`RD2026@` 順利登入桌面（截圖 `linux-52`）。
-> - **其他章節關聯**：第 1–4 節與離線 RPM 已在 115 重建後驗證（見 2.2、第 3、4 節與離線章）；WK-01 的 200／401／錯密碼 401 已於 2026-12-25 與 Fedora-01 同時開機實測完成（見第 4 節開頭與 [WK 章](/guide/wk)）；NB-01 仍為未實測。
+> - **其他章節關聯**：第 1–4 節與離線 RPM 已在 115 重建後驗證（見 2.2、第 3、4 節與離線章）；WK-01 的 200／401／錯密碼 401 已於 2026-12-25 與 Fedora-01 同時開機實測完成（見第 4 節開頭與 [WK 章](/guide/wk)）；NB-01 的 403 已於 2026-12-25 實測（見 [NB 章](/guide/notebook) 第 5 節）；NB-01 以企業根 CA 憑證的遠端桌面也已於 2026-12-25 實測（見 5.5 與 [NB 章](/guide/notebook) 第 6 節）。
 
 ```bash
 hostname
@@ -974,17 +1049,18 @@ getent passwd | awk -F: '$4=='"$(getent group RDGroup | cut -d: -f3)"' {print $1
 **115 第 4 節完成設定與驗證（2026-12-24）**：
 - 於 Firefox 登入 Host-01 certsrv（Administrator）下載 Base 64 CA 憑證 `certnew.cer`，在 Fedora 以 openssl 建立含 `DNS:internal.tyai.com.tw` SAN 的私鑰與 CSR，以 Open With… → Text Editor 開檔複製 CSR，在 certsrv 點「要求憑證」→「進階憑證要求」貼上 CSR，選 Web 伺服器範本並以 Base 64 下載 `certnew(1).cer`。完成 `/var/www/linux/index.html`、`htpasswd` root、`/etc/httpd/conf.d/internal.conf` 與防火牆 HTTPS 設定，確認 `sudo httpd -t` 顯示 `Syntax OK`（截圖 `linux-28`）、`systemctl status httpd` 為 `enabled` 且 `active (running)`（截圖 `linux-29`）。
 - 站台與憑證驗證：Fedora-01 執行 `curl -vk https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`，Issuer 為 `TYAI-Root-CA`、Subject 為 `CN=internal.tyai.com.tw`、SAN 為 `DNS:internal.tyai.com.tw`（截圖 `linux-30`）；補齊 `/etc/pki/ca-trust/source/anchors/tyai-root-ca.crt` 並執行 `update-ca-trust` 後，不加 `-k` 的 curl 測得內網 403、www 200（截圖 `linux-31`）。Firefox 的 Authorities 分頁顯示 `TYAI-Root-CA`（System Trust），重複 Import 同檔提示已安裝為 CA（截圖 `linux-32`）；開啟內網無憑證警告並顯示 Fedora Webserver Test Page（403 錯誤頁，截圖 `linux-33`），Page Info → Security 顯示 `Verified by CN=TYAI-Root-CA...`（`linux-34`），View Certificate 確認 Subject/Issuer（`linux-35`）與 SAN `DNS Name: internal.tyai.com.tw`（`linux-36`）。Host-01 以 Edge 開啟無警告並顯示相同測試頁（`linux-37`），執行 `curl.exe -k -I https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`（`linux-38`）。
-- **4.3 檔案開啟方式更正**：115 實測於 Files 以 Ctrl+L 選 `/tmp/internal.csr` 按 Enter 會開啟憑證要求匯入視窗而非文字編輯器（截圖 `linux-39`），須改用右鍵（或 Shift+F10）→ Open With… → Text Editor（截圖 `linux-40`），實測 Ctrl+A／Ctrl+C 複製貼到新文件內容完整（截圖 `linux-41`）。WK-01 的 200／401／錯密碼 401 已於 2026-12-25 完成補測（見第 4 節開頭與 [WK 章](/guide/wk)）；NB-01 403 仍 **未實測**。
+- **4.3 檔案開啟方式更正**：115 實測於 Files 以 Ctrl+L 選 `/tmp/internal.csr` 按 Enter 會開啟憑證要求匯入視窗而非文字編輯器（截圖 `linux-39`），須改用右鍵（或 Shift+F10）→ Open With… → Text Editor（截圖 `linux-40`），實測 Ctrl+A／Ctrl+C 複製貼到新文件內容完整（截圖 `linux-41`）。WK-01 的 200／401／錯密碼 401 已於 2026-12-25 完成補測（見第 4 節開頭與 [WK 章](/guide/wk)）；NB-01 403 也已於 2026-12-25 實測（見 [NB 章](/guide/notebook) 第 5 節）。
 
 **115 第 5 節完成實測（2026-12-25）**：
 - 於 Settings → System → Remote Desktop → Remote Login 分頁按 Unlock… 並輸入 labadmin／Skills@2026 通過 polkit，開啟 Remote Login 後顯示 Hostname `Fedora-01`、Port `3389`（截圖 `linux-42`），於 Login Details 以鉛筆設 Username `labadmin`、Password `Skills@2026`（截圖 `linux-43`）。
-- 初次設定後 Host-01 mstsc 報 0x4，查 `journalctl -u gnome-remote-desktop` 見 `[RDP] Credentials are not set, denying client`，執行 `sudo systemctl restart gnome-remote-desktop` 後恢復正常。Host-01 mstsc 連線 `139.223.1.100`：自簽憑證警告（名稱 GNOME）按 是(Y)（截圖 `linux-45`）→ Continue With Insecure Connection? 按 Continue → 進入 GNOME 登入畫面（截圖 `linux-46`）；以 `labadmin`／`Skills@2026` 登入（密碼頁 `linux-47`；遇 Session Already Running 按 Force Stop，首次 polkit 按 Cancel、Welcome 按 Skip）確認終端機 `whoami` 回 `labadmin`（截圖 `linux-50`）；另以 `RD01`／`RD2026@` 遠端登入（密碼頁 `linux-48`），確認 `whoami` 回 `RD01`（截圖 `linux-49`）。**NB-01 本身未實測（由 Host-01 代替）**。
+- 初次設定後 Host-01 mstsc 報 0x4，查 `journalctl -u gnome-remote-desktop` 見 `[RDP] Credentials are not set, denying client`，執行 `sudo systemctl restart gnome-remote-desktop` 後恢復正常。Host-01 mstsc 連線 `139.223.1.100`：自簽憑證警告（名稱 GNOME）按 是(Y)（截圖 `linux-45`）→ Continue With Insecure Connection? 按 Continue → 進入 GNOME 登入畫面（截圖 `linux-46`）；以 `labadmin`／`Skills@2026` 登入（密碼頁 `linux-47`；遇 Session Already Running 按 Force Stop，首次 polkit 按 Cancel、Welcome 按 Skip）確認終端機 `whoami` 回 `labadmin`（截圖 `linux-50`）；另以 `RD01`／`RD2026@` 遠端登入（密碼頁 `linux-48`），確認 `whoami` 回 `RD01`（截圖 `linux-49`）。
+- **2026-12-25 NB-01 補測**：依 5.5 換成 `TYAI-Root-CA` 簽發的 `internal.crt` 後，NB-01 以 `internal.tyai.com.tw:3389` 連線無憑證警告，GDM 選 `RD01`／`RD2026@` 登入，終端機 `hostname` 回 `Fedora-01`（截圖 `nb-46`–`nb-53`）；以 IP `139.223.1.100` 連線則顯示 Name mismatch 警告與 `TYAI-Root-CA` 憑證資訊。
 
 **115 第 6 節重開機後實測（2026-12-25）**：
 - 執行 `sudo reboot` 重開 Fedora-01 後，Host-01 執行 `curl.exe -k -I https://internal.tyai.com.tw/` 回 `HTTP/1.1 403 Forbidden`（`Server: Apache/2.4.69 (Fedora Linux) OpenSSL/3.5.1`，截圖 `linux-51`）；Host-01 mstsc 重新連至 `139.223.1.100` 仍可進入 GNOME 登入畫面（截圖 `linux-52`）並以 RD01／RD2026@ 登入桌面。
 - Fedora 終端機核對結果：`hostname` = `Fedora-01`、`ip -br addr show Eth0` = `Eth0 UP 139.223.1.100/24 fe80::.../64`、`systemctl is-active httpd gnome-remote-desktop` = `active`、`active`、`systemctl is-enabled httpd gnome-remote-desktop` = `enabled`、`enabled`、`ss -lnt` 顯示 `*:443` 與 `*:3389` LISTEN（截圖 `linux-53`）。
 
-**115 尚未執行（未實測）**：NB-01 403 與 NB-01（實體筆電）本身的 RDP 連線（本節以 Host-01 代替完成跨機驗證）。WK-01 的 200／401／錯密碼 401 已於 2026-12-25 實測完成（見第 4 節開頭與 [WK 章](/guide/wk)）。
+**2026-12-25 補測（NB-01 遠端桌面）**：Fedora-01 依 5.5 改用 `TYAI-Root-CA` 簽發的 `internal.crt`／`internal.key` 作為 RDP TLS 憑證後，NB-01 以 `mstsc /v:internal.tyai.com.tw:3389` 連線（NLA `labadmin`／`Skills@2026`），無憑證警告，GDM 以 `RD01`／`RD2026@` 登入 GNOME，終端機 `hostname` 回 `Fedora-01`（見 [NB 章](/guide/notebook) 第 6 節）。NB-01 的 403 已於 2026-12-25 在 VirtualBox 的 NB-01 實測（見 [NB 章](/guide/notebook) 第 5 節）。WK-01 的 200／401／錯密碼 401 已於 2026-12-25 實測完成（見第 4 節開頭與 [WK 章](/guide/wk)）。
 
 **114 年已實測事項（環境相同，僅供參考）**：Fedora 43 安裝、Initial Setup、`Eth0` 改名（`OriginalName=eth0`）、`nmcli` 靜態 IP、Lab 帳號批次建立、離線 `mod_ssl` 安裝、`/certsrv` 或 certreq 簽發憑證、Apache HTTPS 與 `htpasswd` + `Require ip`（403／200／401）、GNOME RDP 5555 與 `chrony`（115 已不需設定）。
 
@@ -1001,7 +1077,8 @@ getent passwd | awk -F: '$4=='"$(getent group RDGroup | cut -d: -f3)"' {print $1
 | `httpd -t` 報 `localhost.crt does not exist` | `httpd-init` 尚未於第一次啟動時建立檔案 | 先執行 `systemctl enable --now httpd`，再跑 `httpd -t` |
 | 重開機後介面仍是 `enp0s3` | `.link` 檔的 `OriginalName` 誤填為 `enp0s3` | 改回 `OriginalName=eth0`、執行 `dracut -f` 後重新開機 |
 | `mstsc` 錯誤 `0x4`、日誌出現 `Credentials are not set` | 修改 Login Details 帳密後未重啟 `gnome-remote-desktop` 服務，仍套用舊設定（115 初次設定遇過） | 執行 `sudo systemctl restart gnome-remote-desktop`（或重新開機）後再連線 |
-| `mstsc` 跳出「無法辨識遠端電腦的身分」、憑證名稱 `GNOME` | GNOME Remote Desktop 49 自動產生的自簽 TLS 憑證不受 Windows 信任 | 按 是(Y) 繼續（可勾選「不要再問我是否要連線到這部電腦」） |
+| `mstsc` 跳出「無法辨識遠端電腦的身分」、憑證名稱 `GNOME` | 尚未照 5.5 換憑證時，GNOME Remote Desktop 49 自動產生的自簽 TLS 憑證不受 Windows 信任；換成企業根 CA 的 `internal.crt` 後，以 DNS 名稱連線不再出現此警告 | 按 是(Y) 繼續（可勾選「不要再問我是否要連線到這部電腦」），或依 5.5 換憑證 |
+| 換憑證後以 IP 連線仍跳憑證警告、Name mismatch | 憑證 SAN 只有 `DNS:internal.tyai.com.tw`，用 `139.223.1.100` 連線名稱不符 | 改用 `internal.tyai.com.tw:3389`；警告中的 View certificate 應顯示 Issued by `TYAI-Root-CA` |
 | `mstsc` 連入後顯示 `Continue With Insecure Connection?` | GNOME RDP 以 TLS/RDSTLS 連線時的預設提示 | 點選 Continue 繼續 |
 | GDM 登入 `labadmin` 時出現 `Session Already Running` | 同一個 `labadmin` 帳號已有本機圖形工作階段尚未登出 | 先回本機登出，或按 Force Stop 強制結束本機工作階段（未存程式會關閉）；也可改用 RD01 等帳號登入 |
 | 首次以 RD01 遠端登入桌面時跳出 `Authentication Required`（update metadata／software）與 Welcome | 新帳號首次登入的 polkit 軟體更新權限提示與 GNOME 歡迎視窗 | polkit 視窗按 Cancel（1–2 次）；Welcome 視窗按 Skip |

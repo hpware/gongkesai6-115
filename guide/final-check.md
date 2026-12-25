@@ -240,5 +240,5 @@ tasklist | findstr /i soffice
 | 網路架構與布線（第 2 項） | **本指南未收錄** | 沒有實體網路線、交換器與光纖媒體轉換器 |
 | Windows Server 2022 與伺服器章節 | 見各章實測註記 | 本輪實驗室重建與 GUI 操作結果皆標註於各章節 |
 | VirtualBox、Fedora-01、WK-01 | 見各章實測註記 | 一次只開啟一台 VirtualBox 虛擬機；跨機驗證項目依章內標示 |
-| NB-01 本機項目（桌面文字、OpenOffice） | **未實測** | 沒有實體筆電，本輪未另建 NB 虛擬機；詳見 [NB-01 章](/guide/notebook) |
+| NB-01 本機項目（桌面文字、OpenOffice、網站瀏覽、遠端桌面） | **實測（VirtualBox 代替）** | 沒有實體筆電，115 在 Host-01 的 VirtualBox 建立 NB-01 並完成 GUI 實測；詳見 [NB-01 章](/guide/notebook) |
 | 本自檢表 | 依試題整理 | 供考前逐項核對與時間規劃使用 |
