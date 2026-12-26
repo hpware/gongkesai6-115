@@ -14,7 +14,7 @@
 :::
 
 ::: warning 115 實驗室以 VirtualBox 虛擬機代替實體筆電
-115 實驗室沒有實體筆記型電腦，改在 Host-01 的 VirtualBox 建立 `NB-01` 虛擬機（Windows 11 專業版 `10.0.22000.318`、4096 MB、2 CPU、EFI、TPM 2.0、80 GB VDI，網路橋接 Host-01 的 WAN 網卡），模擬附表 A 的 NB-xx。**第 1–6 節（基本設定、加入網域、桌面文字、OpenOffice、瀏覽 www／internal、以遠端桌面操控 Fedora-01）已於 2026-12-25 以 GUI 在 NB-01 實測**（第 3 節桌布改用「設定」套用後，登出再登入與重開機都保留；第 4 節背景啟動 Calc 在重開機與登出再登入後都確認（背景執行時手動開 Calc 不出現視窗；2026-12-26 另在 VirtualBox 實驗機以 lab-only 調寬至 1280×800／1440×900 測「只加 -nofirststartwizard、Run Minimized」仍在前景，快速啟動只載入 Office 常駐 tray、不算 Calc，故維持 `-nofirststartwizard -invisible` 做法與警告）；第 5 節 www 200 無憑證警告、internal 403；第 6 節先將 Fedora-01 遠端桌面憑證換成 TYAI-Root-CA 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME 桌面並執行 `hostname` 回 `Fedora-01`），考場請以實體筆電為準。
+115 實驗室沒有實體筆記型電腦，改在 Host-01 的 VirtualBox 建立 `NB-01` 虛擬機（Windows 11 專業版 `10.0.22000.318`、4096 MB、2 CPU、EFI、TPM 2.0、80 GB VDI，網路橋接 Host-01 的 WAN 網卡），模擬附表 A 的 NB-xx。**第 1–6 節（基本設定、加入網域、桌面文字、OpenOffice、瀏覽 www／internal、以遠端桌面操控 Fedora-01）已於 2026-12-25 以 GUI 在 NB-01 實測**（第 3 節桌布改用「設定」套用後，登出再登入與重開機都保留；第 4 節背景啟動 Calc 以獨立設定檔 `-env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc` 在重開機與登出再登入後都確認沒有視窗，且背景執行時手動從開始功能表開 Calc 或開啟 `.ods` 都會正常出現視窗（2026-12-26 Test D；舊版共用預設設定檔的 `-invisible` 會被背景實例吸收；另在 VirtualBox 實驗機以 lab-only 調寬至 1280×800／1440×900 測「只加 -nofirststartwizard、Run Minimized」仍在前景，快速啟動只載入 Office 常駐 tray、不算 Calc）；第 5 節 www 200 無憑證警告、internal 403；第 6 節先將 Fedora-01 遠端桌面憑證換成 TYAI-Root-CA 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME 桌面並執行 `hostname` 回 `Fedora-01`），考場請以實體筆電為準。
 :::
 
 ::: note 本章實測畫面為英文版 Windows 11
@@ -380,8 +380,8 @@ rundll32.exe user32.dll,UpdatePerUserSystemParameters
 
 ::: warning 115 實測摘要（2026-12-25，NB-01 虛擬機）
 - **安裝**：以 GUI 自訂安裝 OpenOffice 4.1.17（zh-TW），程式模塊只留 **Calc、Draw**。開始功能表資料夾有 3 個捷徑：`OpenOffice Calc`、`OpenOffice Draw`，以及安裝程式一定會建立的 `OpenOffice`（啟動中心）。
-- **背景啟動**：在「所有使用者」的啟動資料夾放 Calc 捷徑，目標加上 `-nofirststartwizard -invisible`。**重開機後登入**與**登出再登入**都實測：桌面上沒有 Calc 視窗，`scalc.exe`、`soffice.exe`、`soffice.bin` 都在背景執行。
-- **副作用（實測）**：背景執行時，從開始功能表開 Calc、用「執行」開 `scalc.exe`、或連按兩下新的 `.ods` 檔，都不會出現 Calc 視窗（見 4.2 的警告框）。
+- **背景啟動**：在「所有使用者」的啟動資料夾放 Calc 捷徑，目標加上 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`（背景實例用獨立設定檔）。**重開機後登入**與**登出再登入**都實測：桌面上沒有 Calc 視窗，`scalc.exe`、`soffice.exe`、`soffice.bin` 都在背景執行（`MainWindowHandle=0`），`C:\Users\IT02\AppData\Roaming\OpenOffice\bgcalc` 隨之建立。
+- **手動開啟（實測）**：背景執行時，從開始功能表搜尋 `OpenOffice Calc`→Enter 會正常開出視窗，以檔案關聯開啟桌面 `.ods` 也會在視窗中開啟；關閉後背景三個程序仍在（2026-12-26 Test D）。舊版共用預設設定檔的 `-nofirststartwizard -invisible` 才會讓手動開啟被吸收、不出現視窗（見 4.2 的 details）。
 - **其他方法（115 實測）**：把顯示加寬到 1280×800／1440×900 後，只加 `-nofirststartwizard`、Run Minimized 的捷徑仍讓 Calc 最大化在前景；勾選 OpenOffice「快速啟動」後重開機只有 `-quickstart` 的 Office 常駐程序，沒有 Calc 程序或視窗（見 4.2 的 details）。
 :::
 
@@ -450,6 +450,8 @@ msiexec /i openoffice4117.msi SETUP_USED=1 ADDLOCAL=ALL REMOVE=gm_p_Wrt,gm_p_Imp
 
 「背景」的解讀：評分說明是「重開機時自動於背景啟動 Calc」。本指南解讀為**重開機、使用者登入後，Calc 自動執行，但不在前景開出視窗**；評審用工作管理員或 `tasklist` 能看到 Calc 的處理程序。「啟動」資料夾在使用者**登入後**才執行，登入前不會啟動。
 
+**為什麼要分開設定檔：** OpenOffice 每個使用者設定檔同時只跑一個實例；背景實例若用預設設定檔，之後手動開 Calc 會被轉給那個隱形實例，畫面不會出現視窗。用 `-env:UserInstallation=...` 讓背景實例用自己的設定檔，手動開啟就會回到預設設定檔並正常開窗。
+
 **步驟 1：** 開啟 4.1 步驟 11 的開始功能表資料夾，點一下 **OpenOffice Calc** → `Ctrl + C`。
 
 **步驟 2：** `Win + R` 輸入 `shell:common startup` → Enter，開啟所有使用者的 **Startup** 資料夾（`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp`，原本是空的）→ `Ctrl + V`。出現 **Destination Folder Access Denied**（You'll need to provide administrator permission to copy to this folder）→ **Continue** → UAC（**File Operation**）輸入 `Administrator`／`Skills@2026` → **Yes**（圖）。
@@ -458,12 +460,12 @@ msiexec /i openoffice4117.msi SETUP_USED=1 ADDLOCAL=ALL REMOVE=gm_p_Wrt,gm_p_Imp
 
 **步驟 3：** 在 **Startup** 對 **OpenOffice Calc** 按右鍵 → **Properties**（或選取後 `Alt + Enter`）→ **Shortcut** 索引標籤：
 
-- **Target**：原本是 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"`。按 `End` 移到最後，輸入一個空格與 `-nofirststartwizard -invisible`，變成 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe" -nofirststartwizard -invisible`。參數是**單一減號**。
+- **Target**：原本是 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"`。按 `End` 移到最後，輸入一個空格與 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`，變成 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe" -nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`。參數是**單一減號**；`$SYSUSERCONFIG` 照字面打，OpenOffice 會自己展開成該使用者的 `C:\Users\<帳號>\AppData\Roaming`（115 實測 `IT02` 會建立 `C:\Users\IT02\AppData\Roaming\OpenOffice\bgcalc`）。`-norestore` 略過文件回復，`-invisible` 讓背景實例不開視窗。（115 實測是用下方「指令做法」的 PowerShell 寫入同一組參數並讀回確認，沒有在這個對話框手動打新參數；舊版 `-nofirststartwizard -invisible` 曾在對話框手動輸入成功。）
 - **Run**：由 **Normal window** 改成 **Minimized**（115 實測的組合；加了 `-invisible` 後這一項對視窗的影響未單獨實測，此組合已確認可背景啟動；不加 `-invisible` 的其他做法見下方 details）。
 
-按 **OK** → **Access Denied**（You will need to provide administrator permission to change these settings.）→ **Continue** → UAC 輸入 `Administrator`／`Skills@2026` → **Yes**（圖）。
+按 **OK** → **Access Denied**（You will need to provide administrator permission to change these settings.）→ **Continue** → UAC 輸入 `Administrator`／`Skills@2026` → **Yes**。
 
-![捷徑內容：Target 尾端加上 -nofirststartwizard -invisible，Run 為 Minimized](/img/nb-35-startup-shortcut-props.png)
+![捷徑內容：Target 尾端加參數，Run 為 Minimized（圖為 2026-12-25 舊版 `-nofirststartwizard -invisible`；新參數見步驟 3 文字）](/img/nb-35-startup-shortcut-props.png)
 
 **步驟 4：** 重開機：`Win + X` → **Shut down or sign out** → **Restart**，再以網域帳號登入（本實測為 `IT02`）。登入後桌面上**沒有** Calc 視窗，工作列也**沒有** Calc 圖示。
 
@@ -473,25 +475,28 @@ msiexec /i openoffice4117.msi SETUP_USED=1 ADDLOCAL=ALL REMOVE=gm_p_Wrt,gm_p_Imp
 cmd /k tasklist /v | findstr /i "soffice scalc"
 ```
 
-115 實測看到 `scalc.exe`、`soffice.exe`、`soffice.bin` 三個處理程序，使用者是 `TYAI\IT02`，`soffice.bin` 的視窗標題是 `VCL ImplGetDefaultWindow`（圖）。登出再登入後再檢查一次，結果相同（處理程序編號不同）。用工作管理員 **Details** 索引標籤看應該是同樣三個程序（未實測，本實測用 `tasklist`）。
+115 實測看到 `scalc.exe`、`soffice.exe`、`soffice.bin` 三個處理程序，使用者是 `TYAI\IT02`，`soffice.bin` 的視窗標題是 `VCL ImplGetDefaultWindow`、`MainWindowHandle=0`；三個程序的命令列都含 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`，且 `C:\Users\IT02\AppData\Roaming\OpenOffice\bgcalc` 已建立（內有 `user`、`.lock`；預設設定檔 `4` 資料夾仍在）。登出（`shutdown /l`）再登入後再檢查一次，三個程序以新編號重新啟動，結果相同（圖）。用工作管理員 **Details** 索引標籤看應該是同樣三個程序（未實測，本實測用 `tasklist`）。
 
-![重開機登入後 tasklist：scalc.exe、soffice.exe、soffice.bin 在背景執行](/img/nb-36-tasklist-after-restart.png)
+![重開機登入後 tasklist：scalc.exe、soffice.exe、soffice.bin 在背景執行（舊版 -invisible 捷徑；新方法程序名稱相同）](/img/nb-36-tasklist-after-restart.png)
 
-::: warning 背景執行時，手動開 Calc 不會出現視窗（115 實測）
-背景的 Calc 執行中時，以下三種手動開啟方式都**不會出現視窗**（2026-12-25 於 NB-01 補測）：
-- `Win + R` 執行 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"`，等 45 秒沒有視窗。
-- 開始功能表搜尋 `OpenOffice Calc` 後按 Enter，等 65 秒沒有視窗。
-- 在檔案總管連按兩下一個新的 `.ods` 檔（115 實測以內建範本 `pool.ots` 複製成 `test.ods`），等 65 秒沒有視窗。
-
-三種情況用 `tasklist /v` 檢查，`scalc.exe`、`soffice.exe`、`soffice.bin` 的程序編號與 `soffice.bin` 的視窗標題（`VCL ImplGetDefaultWindow`）都和操作前相同，表示新的開啟要求被已經在背景執行的實例吸收，畫面沒有跳出視窗。考場若要當場使用 Calc，先在工作管理員結束 `soffice.bin` 再開（未實測）；重開機或登出後，背景 Calc 會再自動啟動。
+::: note 背景執行時仍可手動開 Calc 與 .ods（2026-12-26 115 實測）
+改成獨立設定檔後，背景的 Calc 執行中時手動開啟**會正常出現視窗**（NB-01 重開機以 `IT02` 登入後實測）：
+- 開始功能表搜尋 `OpenOffice Calc` → Enter，約十幾秒後（記錄每 2 秒一次，搜尋視窗出現後約 8 秒）開出 `無標題 1 - OpenOffice Calc` 視窗（圖），並另外啟動一組 `scalc.exe`、`soffice.exe`、`soffice.bin`（處理程序編號與背景那組不同）；背景那組程序仍在執行。
+- 關掉視窗後，以檔案關聯開啟桌面的 `test.ods`（由內建範本 `pool.ots` 複製；115 以 `cmd` 的 `start` 開啟，與雙擊相同的檔案關聯），開出 `test.ods - OpenOffice Calc` 視窗。
+- 關掉兩個視窗前後，背景的 `soffice.bin` 都還是原來那一個程序、`MainWindowHandle=0`、沒有視窗；登出再登入後背景三個程序重新啟動（圖）。
 :::
 
-::: details 為什麼不用「最小化」的捷徑（115 實測觀察）
+![背景實例（獨立設定檔）執行中，從開始功能表開 Calc 會出現一般視窗](/img/nb-58-calc-window-with-bg-profile.png)
+
+![登出再登入後 tasklist：scalc.exe、soffice.exe、soffice.bin 在背景，視窗標題 VCL ImplGetDefaultWindow](/img/nb-59-tasklist-bgcalc-signout.png)
+
+::: details 之前測過的方法與結果（115 實測觀察）
+- **舊做法 `-nofirststartwizard -invisible`（沒有獨立設定檔）時手動開啟不會出現視窗（2026-12-25，Test A）**：舊捷徑背景下，`Win + R` 執行 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe"` 等 45 秒、開始功能表搜尋 `OpenOffice Calc` 後按 Enter 等 65 秒、在檔案總管連按兩下新的 `.ods` 檔（以 `pool.ots` 複製成 `test.ods`）等 65 秒，都**不會出現視窗**；`tasklist /v` 的 `scalc.exe`、`soffice.exe`、`soffice.bin` 程序編號與 `soffice.bin` 視窗標題（`VCL ImplGetDefaultWindow`）都和操作前相同。這就是改用 `-env:UserInstallation=...` 獨立設定檔的原因。
 - **只把 Run 設為 Minimized、不加參數**：`IT02` 第一次登入時，工作列最小化的視窗縮圖標題是 `□□□□ OpenOffice 4.1.17`（前四字是亂碼），內容只有 OpenOffice 圖示，判斷為第一次啟動精靈（加了 `-nofirststartwizard` 後就不再出現），不是試算表（圖一）。每個帳號第一次執行 OpenOffice 都會出現這個精靈，所以要加 `-nofirststartwizard`。
 - **Minimized 加上 `-nofirststartwizard`（螢幕 1024×768）**：登出再登入後開出 `無標題 1 - OpenOffice Calc` 空白試算表，但畫面是**最大化在前景**，捷徑的 Minimized 沒有作用（圖二）。當時推測是 OpenOffice 在螢幕寬度 1024 以下強制最大化。
 - **2026-12-26 加寬螢幕重測（lab-only，僅在 VirtualBox 實驗機）**：為排除 1024×768 的限制，在 Host-01 以 `VBoxManage setextradata "NB-01" VBoxInternal2/EfiGraphicsResolution 1280x800` 與 `1440x900` 改 NB-01 顯示（學生步驟不含這段；`CustomVideoMode1 1366x768x32`、`1360x768x32`、`1280x800x32` 在這個 VBoxSVGA + Microsoft Basic Display Adapter 的客體沒有新增模式，`1366x768` 的 EFI 解析度也被退回到 1024×768，實測 `1280×800`、`1440×900` 才生效）。在 1440×900（比實體筆電 1366 更寬）重開機以 `IT02` 登入，Startup 捷徑只加 `-nofirststartwizard`、Run Minimized（`style=7`），結果 `soffice.bin` 的視窗 `無標題 1 - OpenOffice Calc` 仍**最大化在前景**（`IsIconic=False`，圖三；主機端截圖只擷取到 1440×900 畫面的左上 1024×768）。結論（事實）：**Run Minimized 在上述各種寬度都不會讓 Calc 最小化**，「寬度大於 1024 就會最小化」不成立；這個方法只在 VirtualBox 改顯示測試過，未在實體筆電（≥1366）驗證。測試完已把 NB-01 顯示還原為 1024×768。
-- **OpenOffice 快速啟動（Quickstarter）測試（2026-12-26，115 實測）**：`Tools` → `Options` → `OpenOffice` → `記憶體` 勾選 **系統啟動時載入 OpenOffice(G)**（圖四；此選項在安裝精靈的 **快速啟動** 元件，115 安裝時維持預設所以有這個元件）。重開機以 `IT02` 登入後桌面沒有 Calc 視窗（圖五）；`C:\Users\IT02\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup` 有安裝程式建立的 `OpenOffice 4.1.17.lnk`，`C:\ProgramData\...\StartUp` 是空的；`tasklist` 有 `soffice.exe`、`soffice.bin`（命令列都是 `-quickstart`，`soffice.bin` 視窗標題 `OpenOffice 4.1.17`），**沒有 `scalc.exe`，也沒有 Calc 文件視窗**。此時從開始功能表搜尋 `OpenOffice Calc` 按 Enter 可以正常開啟空白 Calc 試算表（第一次因先前測試有未存檔文件被重開機，先跳出「OpenOffice 文件回復」，選 **啟動回復** → **下一步** 後即可使用；正常考場不會有這個對話框）。**判斷**：快速啟動只是常駐 Office 核心與系統匣圖示，並沒有在開機時啟動 Calc 試算表，嚴格說**不能算「重開機時自動於背景啟動 Calc」**，只適合當「手動開 Calc 不會被背景實例吸收」的替代，但不符合題意；因此本指南仍採用 `-nofirststartwizard -invisible` 的做法並保留手動開啟的警告。測試完已取消勾選快速啟動並還原啟動捷徑，重開機確認 `scalc.exe`、`soffice.exe`、`soffice.bin` 在背景執行、無 Calc 視窗、`tasklist` 沒有 `quickstart`。
-- `-minimized` 參數依原始碼只影響啟動畫面，不會把視窗最小化（靜態查證，未實測）。
+- **OpenOffice 快速啟動（Quickstarter）測試（2026-12-26，115 實測）**：`Tools` → `Options` → `OpenOffice` → `記憶體` 勾選 **系統啟動時載入 OpenOffice(G)**（圖四；此選項在安裝精靈的 **快速啟動** 元件，115 安裝時維持預設所以有這個元件）。重開機以 `IT02` 登入後桌面沒有 Calc 視窗（圖五）；`C:\Users\IT02\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup` 有安裝程式建立的 `OpenOffice 4.1.17.lnk`，`C:\ProgramData\...\StartUp` 是空的；`tasklist` 有 `soffice.exe`、`soffice.bin`（命令列都是 `-quickstart`，`soffice.bin` 視窗標題 `OpenOffice 4.1.17`），**沒有 `scalc.exe`，也沒有 Calc 文件視窗**。此時從開始功能表搜尋 `OpenOffice Calc` 按 Enter 可以正常開啟空白 Calc 試算表（第一次因先前測試有未存檔文件被重開機，先跳出「OpenOffice 文件回復」，選 **啟動回復** → **下一步** 後即可使用；正常考場不會有這個對話框）。**判斷**：快速啟動只是常駐 Office 核心與系統匣圖示，並沒有在開機時啟動 Calc 試算表，嚴格說**不能算「重開機時自動於背景啟動 Calc」**，只適合當「手動開 Calc 不會被背景實例吸收」的替代，但不符合題意；因此本指南仍採用 `-nofirststartwizard -norestore -invisible -env:UserInstallation=...` 的做法。測試完已取消勾選快速啟動並還原啟動捷徑。
+- **只加 `-minimized`（無 `-invisible`、預設設定檔，Test E）**：未實測。網路資料對 `-minimized` 的說法不一致（有的說只影響啟動畫面，有的說會最小化視窗），在 4.1.17 的實際效果不知道。
 
 ![只設 Minimized：工作列縮圖是第一次啟動精靈](/img/nb-37-first-start-wizard-thumb.png)
 
@@ -509,7 +514,7 @@ cmd /k tasklist /v | findstr /i "soffice scalc"
 :::
 
 ::: details 指令做法（選用；PowerShell 建立捷徑未實測）
-在系統管理員 PowerShell 建立同樣的「所有使用者」啟動捷徑：
+在系統管理員 PowerShell 建立或修改同樣的「所有使用者」啟動捷徑（115 實測以相同指令內容改好並讀回確認）：
 
 ```powershell
 $s = New-Object -ComObject WScript.Shell
@@ -524,7 +529,7 @@ $l.TargetPath = 'C:\Program Files (x86)\OpenOffice 4\program\scalc.exe'
 ```
 
 ```powershell
-$l.Arguments = '-nofirststartwizard -invisible'
+$l.Arguments = '-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc'
 ```
 
 ```powershell
@@ -535,7 +540,7 @@ $l.WindowStyle = 7
 $l.Save()
 ```
 
-查看背景 Calc 的完整命令列（115 實測在 `cmd` 執行過，輸出 `"C:\Program Files (x86)\OpenOffice 4\program\scalc.exe" -nofirststartwizard -invisible`）：
+查看背景 Calc 的完整命令列（115 實測 `scalc.exe` 輸出含 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`，`soffice.bin` 另以引號列出同樣參數）：
 
 ```bat
 wmic process where name="scalc.exe" get commandline
@@ -728,7 +733,7 @@ Fedora 端終端機回 `Fedora-01`。若以 IP 測試，`mstsc /v:139.223.1.100:
 ## 7. 重開機後檢查清單
 
 ::: note 本輪已確認第 1–6 節項目
-2026-12-25 已於 NB-01 確認主機名稱／網域加入／AD 登入／自動檔案總管、`NBuser` 只屬於 `Users` 與密碼設定、WAN `139.223.1.200/24` 與閘道／DNS `139.223.1.1`；桌面文字以「設定 → Personalization → Background」套用後，登出再登入與重開機都保留（見第 3 節）；OpenOffice 只裝 Calc、Draw，背景 Calc 在重開機與登出再登入後都由 `tasklist` 確認（見第 4 節；背景執行時手動開 Calc 不出現視窗；2026-12-26 另在 VirtualBox lab-only 調寬至 1280×800／1440×900 測只加 -nofirststartwizard＋Run Minimized 仍為前景、快速啟動只載入 Office 常駐不算 Calc，故維持 -invisible）；Edge 首頁自動開 `https://www.tyai.com.tw`、`internal` 回 403，兩張憑證都由 `TYAI-Root-CA` 簽發且無警告（見第 5 節）；遠端桌面先將 Fedora-01 的 RDP 憑證換成 `TYAI-Root-CA` 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME、以 `RD01`／`RD2026@` 登入桌面，終端機 `hostname` 回 `Fedora-01`；以 IP `139.223.1.100` 連線會顯示名稱不符警告與企業根 CA 憑證（見第 6 節）。
+2026-12-25 已於 NB-01 確認主機名稱／網域加入／AD 登入／自動檔案總管、`NBuser` 只屬於 `Users` 與密碼設定、WAN `139.223.1.200/24` 與閘道／DNS `139.223.1.1`；桌面文字以「設定 → Personalization → Background」套用後，登出再登入與重開機都保留（見第 3 節）；OpenOffice 只裝 Calc、Draw，背景 Calc 以 `-env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc` 獨立設定檔在重開機與登出再登入後都由 `tasklist` 確認且無視窗、背景執行時手動開 Calc 與 `.ods` 會正常出現視窗（見第 4 節 Test D；2026-12-26 另在 VirtualBox lab-only 調寬至 1280×800／1440×900 測只加 -nofirststartwizard＋Run Minimized 仍為前景、快速啟動只載入 Office 常駐不算 Calc）；Edge 首頁自動開 `https://www.tyai.com.tw`、`internal` 回 403，兩張憑證都由 `TYAI-Root-CA` 簽發且無警告（見第 5 節）；遠端桌面先將 Fedora-01 的 RDP 憑證換成 `TYAI-Root-CA` 簽發的 `internal.crt`，再由 NB-01 以 `internal.tyai.com.tw:3389` 連入 GNOME、以 `RD01`／`RD2026@` 登入桌面，終端機 `hostname` 回 `Fedora-01`；以 IP `139.223.1.100` 連線會顯示名稱不符警告與企業根 CA 憑證（見第 6 節）。
 :::
 
 - [ ] 主機名稱 `NB-01`，已加入 `tyai.com.tw`，可用 AD 帳號登入
@@ -736,7 +741,7 @@ Fedora 端終端機回 `Fedora-01`。若以 IP 測試，`mstsc /v:139.223.1.100:
 - [ ] WAN IP `139.223.1.200/24`、閘道與 DNS `139.223.1.1`
 - [ ] 桌面文字為黑色標楷體 72 號，含科別名稱、崗位號碼、選手姓名；登出再登入、重開機後仍在
 - [ ] OpenOffice 開始功能表資料夾只有 Calc、Draw（與一定會有的 OpenOffice 啟動中心）
-- [ ] 重開機登入後桌面沒有 Calc 視窗，`tasklist /v | findstr /i "soffice scalc"` 有 `scalc.exe`、`soffice.bin`（以 `-nofirststartwizard -invisible` 捷徑；背景執行時手動開 Calc 不出現視窗，見第 4 節）
+- [ ] 重開機登入後桌面沒有 Calc 視窗，`tasklist /v | findstr /i "soffice scalc"` 有 `scalc.exe`、`soffice.bin`（以 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc` 捷徑；背景執行時手動開 Calc 與 `.ods` 會正常出現視窗，見第 4 節）
 - [ ] 登入後自動開啟檔案總管（GPO），初次登入無動畫
 - [ ] Edge 首頁自動開 `https://www.tyai.com.tw` 且無憑證警告；`https://internal.tyai.com.tw` 不跳登入視窗、回 403（Fedora 測試頁），兩張憑證 Issued by `TYAI-Root-CA`
 - [ ] `mstsc` 可連 `internal.tyai.com.tw:3389`（憑證由 `TYAI-Root-CA` 簽發、無憑證警告）操控 Fedora-01；以 IP `139.223.1.100:3389` 連線會出現名稱不符警告，仍可連線
@@ -748,7 +753,7 @@ Fedora 端終端機回 `Fedora-01`。若以 IP 測試，`mstsc /v:139.223.1.100:
 - 第 1 節基本設定：**GUI 實測**。Administrator／`Skills@2026` 登入成功；`lusrmgr.msc` 確認 `NBuser` 存在，修正為只屬於 `Users` 並重設密碼 `Skills2026@`；`sysdm.cpl` 確認電腦名稱 `NB-01`；`ncpa.cpl` 確認網卡 `WAN`，IPv4 由自動取得改為 `139.223.1.200/24`、閘道與 DNS `139.223.1.1`；`cmd` 實測 `ipconfig`、`ping 172.16.1.254`（4/4）、`nslookup tyai.com.tw`（回 `139.223.1.1` 與 `172.16.1.254`）。
 - 第 2 節加入網域：**GUI 實測**。`sysdm.cpl` → Domain `tyai.com.tw` → Windows Security `TYAI\Administrator`／`Skills@2026` → `Welcome to the tyai.com.tw domain.` → 重開機 → **Other user** 以 `IT02`／`IT2026@`（Sign in to: TYAI）登入 → **File Explorer** 自動開啟 Quick access、`whoami` 顯示 `tyai\it02`。
 - 第 3 節桌面文字：**GUI 實測**。英文版 Windows 先以 **Install for all users** 安裝 `kaiu.ttf`、`intl.cpl` 系統語系改 **Chinese (Traditional, Taiwan)** 並重開機後，小畫家字型清單出現「標楷體」，72 號黑字以楷書顯示，存成 `Pictures\NB-WALL.png`。小畫家 **File → Set as desktop background → Fill** 當下有效，但登出再登入後被還原成預設圖（登錄 `Wallpaper` 變回 `img0.jpg`、主題仍是 `aero.theme`）；改用 **Settings → Personalization → Background → Browse photos**、**Fill** 後，登出再登入與重開機都保留（主題變成 `Custom.theme`）。被還原的確切原因未查明（推測與佈景主題有關）；NB-01 未啟用，但「設定」的背景頁可正常操作。
-- 第 4 節 OpenOffice：**GUI 實測**。OpenOffice 4.1.17（zh-TW）以 `IT02` 執行、UAC 用 `Administrator`；解壓縮視窗內文為亂碼方塊，安裝精靈中文正常。**自訂(S)** → Writer、Impress、Base、Math 設為 **無法使用此功能。**，可選程式元件維持預設（ActiveX 控制項預設不裝），取消桌面啟動連結。開始功能表資料夾為 `OpenOffice Calc`、`OpenOffice Draw`、`OpenOffice` 三個捷徑。背景啟動：Calc 捷徑複製到 `shell:common startup`，Target 加 `-nofirststartwizard -invisible`、Run 設 Minimized；重開機與登出再登入後桌面都沒有 Calc 視窗，`tasklist` 有 `scalc.exe`、`soffice.exe`、`soffice.bin`。實測觀察：只設 Minimized 時第一次登入出現的是第一次啟動精靈；加 `-nofirststartwizard` 後在 1024×768 畫面 Calc 最大化在前景；背景實例執行時以「執行」開 `scalc.exe`、從開始功能表開 `OpenOffice Calc`、連按兩下新的 `.ods` 檔都不出現 Calc 視窗（等待 45／65／65 秒，`tasklist /v` 程序編號與視窗標題不變）。2026-12-26 補測（lab-only，僅在 VirtualBox）：以 `VBoxManage setextradata` 的 `VBoxInternal2/EfiGraphicsResolution` 把 NB-01 顯示改成 1280×800 與 1440×900（`CustomVideoMode1 1366x768x32` 等與 EFI 1366×768 無效），重測只加 `-nofirststartwizard`、Run Minimized 的 Startup 捷徑，重開機登入後 Calc 仍最大化在前景（`IsIconic=False`），所以 Minimized 方法不可行；另測 OpenOffice 快速啟動（選項 → 記憶體 → 系統啟動時載入 OpenOffice），重開機後只有 `-quickstart` 的 `soffice.exe`／`soffice.bin`（視窗標題 `OpenOffice 4.1.17`）、沒有 `scalc.exe` 或 Calc 視窗，但從開始功能表手動開 Calc 可正常使用；判斷快速啟動不算「背景啟動 Calc」。測試完已還原顯示 1024×768、取消快速啟動並還原 `-nofirststartwizard -invisible` 捷徑，重開機驗證 `scalc.exe`／`soffice.exe`／`soffice.bin` 在背景執行且無 Calc 視窗。這個方法**不依賴螢幕寬度**；上述寬螢幕實驗只在 VirtualBox 改顯示做過，未在實體筆電（≥1366）驗證。原始 1024×768 時 Settings 的 Display resolution 下拉為灰色（圖 nb-54），工作管理員畫面未實測（以 `tasklist` 代替）。
+- 第 4 節 OpenOffice：**GUI 實測**。OpenOffice 4.1.17（zh-TW）以 `IT02` 執行、UAC 用 `Administrator`；解壓縮視窗內文為亂碼方塊，安裝精靈中文正常。**自訂(S)** → Writer、Impress、Base、Math 設為 **無法使用此功能。**，可選程式元件維持預設（ActiveX 控制項預設不裝），取消桌面啟動連結。開始功能表資料夾為 `OpenOffice Calc`、`OpenOffice Draw`、`OpenOffice` 三個捷徑。背景啟動：Calc 捷徑複製到 `shell:common startup`，Target 加 `-nofirststartwizard -norestore -invisible -env:UserInstallation=$SYSUSERCONFIG/OpenOffice/bgcalc`、Run 設 Minimized（2026-12-26 Test D）；重開機與登出再登入後桌面都沒有 Calc 視窗，`tasklist` 有 `scalc.exe`、`soffice.exe`、`soffice.bin`（`MainWindowHandle=0`），`C:\Users\IT02\AppData\Roaming\OpenOffice\bgcalc` 已建立。背景實例執行時，從開始功能表開 `OpenOffice Calc` 約十幾秒後開出 `無標題 1 - OpenOffice Calc` 視窗、以檔案關聯開啟桌面 `test.ods`（cmd `start`）開出 `test.ods - OpenOffice Calc` 視窗，關閉後背景程序仍在。舊版 `-nofirststartwizard -invisible` 共用預設設定檔時，以「執行」開 `scalc.exe`、從開始功能表開 `OpenOffice Calc`、連按兩下新的 `.ods` 檔都不出現 Calc 視窗（等待 45／65／65 秒，`tasklist /v` 程序編號與視窗標題不變）。2026-12-26 補測（lab-only，僅在 VirtualBox）：以 `VBoxManage setextradata` 的 `VBoxInternal2/EfiGraphicsResolution` 把 NB-01 顯示改成 1280×800 與 1440×900（`CustomVideoMode1 1366x768x32` 等與 EFI 1366×768 無效），重測只加 `-nofirststartwizard`、Run Minimized 的 Startup 捷徑，重開機登入後 Calc 仍最大化在前景（`IsIconic=False`），所以 Minimized 方法不可行；另測 OpenOffice 快速啟動（選項 → 記憶體 → 系統啟動時載入 OpenOffice），重開機後只有 `-quickstart` 的 `soffice.exe`／`soffice.bin`（視窗標題 `OpenOffice 4.1.17`）、沒有 `scalc.exe` 或 Calc 視窗，但從開始功能表手動開 Calc 可正常使用；判斷快速啟動不算「背景啟動 Calc」。測試完已還原顯示 1024×768、取消快速啟動；Test E（只加 `-minimized`）未實測。這個方法**不依賴螢幕寬度**；上述寬螢幕實驗只在 VirtualBox 改顯示做過，未在實體筆電（≥1366）驗證。原始 1024×768 時 Settings 的 Display resolution 下拉為灰色（圖 nb-54），工作管理員畫面未實測（以 `tasklist` 代替）。
 - 第 5 節瀏覽 `www`／`internal`：**GUI 實測**（Host-01 IIS 與 Fedora-01 httpd 同時開機，WK-01 關機）。`IT02` 第一次開 Edge 經過 Welcome → **Confirm** → **Continue without signing in** 後，自動開啟 `https://www.tyai.com.tw`（藍色置中兩行字、鎖頭、無警告）；憑證 Issued to `www.tyai.com.tw`、Issued by `TYAI-Root-CA`。`https://internal.tyai.com.tw` 不跳登入視窗、無憑證警告，顯示 Fedora Webserver Test Page；憑證 Issued to `internal.tyai.com.tw`、Issued by `TYAI-Root-CA`。命令提示字元：`nslookup` 回 `172.16.1.254`／`139.223.1.100`，`curl.exe`（不加 `-k`）`www` 200（`Microsoft-IIS/10.0`）、`internal` 403（`Apache/2.4.69`）。結果與試題預期相符，未修改任何伺服器設定。
 - 第 6 節以遠端桌面連線操控 Fedora-01：**GUI 實測**（2026-12-25 補測）。先於 Fedora-01 終端機確認 `internal.crt` 的 SAN `DNS:internal.tyai.com.tw`、EKU `TLS Web Server Authentication`、Issuer `TYAI-Root-CA`，以 `sudo grdctl --system rdp set-tls-cert /etc/pki/tls/certs/internal.crt` 與 `set-tls-key /etc/pki/tls/private/internal.key` 換掉原本自簽 `CN=GNOME` 的 RDP 憑證（指紋 `71:be:…` → `ae:74:…`），`chown gnome-remote-desktop:gnome-remote-desktop /etc/pki/tls/private/internal.key`、重啟 `gnome-remote-desktop` 後仍監聽 3389。NB-01 以 `mstsc /v:internal.tyai.com.tw:3389` 連線，Windows Security 用「More choices → Use a different account」輸入 `labadmin`／`Skills@2026`，**未出現憑證警告**；GNOME 端出現 **Continue With Insecure Connection?** 按 Continue，GDM 選 `RD01`／`RD2026@`，關閉兩個 polkit 提示後進入桌面，開啟 Terminal 執行 `hostname` 回 `Fedora-01`。以 `mstsc /v:139.223.1.100:3389` 測試時出現 **Name mismatch** 警告（要求 `139.223.1.100`、憑證名稱 `internal.tyai.com.tw`），View certificate 顯示 Issued by `TYAI-Root-CA`、有效期間 `12/24/2026 to 12/23/2028`，按 No 取消。另觀察：以 `labadmin` 按 Force Stop 後遠端登入停在黑畫面約 1 分鐘，改用 `RD01` 成功（原因未查明）；RDP 視窗在 NB-01 畫面為還原視窗而非全螢幕。
 - 註：本章 115 實測為英文版 Windows 11；實體考場筆電的系統版本、光碟機與網路卡名稱可能不同，操作流程相同。
