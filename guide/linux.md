@@ -943,6 +943,8 @@ sudo grdctl --system rdp set-tls-key /etc/pki/tls/private/internal.key
 sudo chown gnome-remote-desktop:gnome-remote-desktop /etc/pki/tls/private/internal.key
 ```
 
+**115 補充實測（2026-12-27）：** 改成此擁有者後 `internal.key` 為 `gnome-remote-desktop:gnome-remote-desktop` 0600、SELinux 標籤 `unconfined_u:object_r:cert_t:s0`；`httpd` 重啟與重開機後皆為 `active`、`*:443` LISTEN、`ausearch -m avc -ts today` 無相符項目（no matches），本機以 `--cacert /etc/pki/tls/certs/ca.crt` 連 `https://internal.tyai.com.tw/` 得 403（非允許來源 IP 的預期結果），TLS 主體與簽發者正確，與 `gnome-remote-desktop`（`*:3389`）並存無衝突。
+
 **步驟 5：** 重啟服務讓新憑證生效，再確認 `*:3389` 仍在 LISTEN 且狀態顯示新路徑。115 實測重啟後 `sudo ss -lntp | grep 3389` 顯示 `LISTEN 0 10 *:3389 *:* users:(("gnome-remote-de",pid=11258,fd=9))`（pid 每次重啟不同；截圖 `nb-47`），`sudo grdctl --system status` 顯示 `Status: enabled`、`Port: 3389`、`TLS certificate: /etc/pki/tls/certs/internal.crt`、`TLS key: /etc/pki/tls/private/internal.key`、`TLS fingerprint: ae:74:e6:39:55:eb:dd:5b:e4:ef:7f:42:71:92:b5:0b:f8:2c:cf:c7:0f:8:43:26:9b:a3:58:67:a3:7f:7a:7f`。
 
 ```bash
