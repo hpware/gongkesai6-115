@@ -7,8 +7,10 @@
 :::
 
 ::: tip 本章使用哪一個 GPO
-本章所有設定都集中在 **Default Domain Policy**。它已連結到 `tyai.com.tw` 網域，會自動套用到所有加入網域的電腦與使用者；[使用者與群組章](/guide/users) 的密碼原則也在同一個 GPO 中，集中管理最方便檢查。115 版沒有另建 GPO，也沒有修改 **Default Domain Controllers Policy**。
-- **實測結果**：以下步驟皆於 2026-12-23 在 Host-01 以滑鼠於「群組原則管理編輯器」實際操作並截圖。
+本章所有設定都集中在 **Default Domain Policy**。它已連結到 `tyai.com.tw` 網域，會自動套用到所有加入網域的電腦與使用者。
+
+[使用者與群組章](/guide/users) 的密碼原則也在同一個 GPO 中，方便一起檢查。115 版沒有另建 GPO，也沒有修改 **Default Domain Controllers Policy**。
+- **實測結果**：2026-12-23 在 Host-01 用滑鼠操作「群組原則管理編輯器」，逐步完成以下設定並截圖。
 :::
 
 ::: tip 輸入英文前先看工作列
@@ -45,28 +47,34 @@
 
 ## 步驟 3：登入後自動啟動檔案總管（使用者設定）
 
+::: info 只對網域帳號有效
+這是網域的使用者原則，以 `TYAI\IT01` 等網域帳號登入才會套用；本機帳號（例如 `.\NBuser`）登入不會自動開啟。評分表第 5 項檢查的是「透過 AD 登入」後的結果。
+:::
+
 8. 在左側改展開：
    **使用者設定 → 原則 → 系統管理範本 → 系統 → 登入**。
-9. 在右側清單點兩下 **在使用者登入時執行這些程式**。
+9. 在右側清單點兩下 **當使用者登入時執行這些程式**。
 10. 點選 **已啟用(E)**，接著按 **顯示…**。
 11. 在「顯示內容」視窗中，於「在登入時執行的項目」下方 `*` 新列輸入 `explorer.exe`，再按 **確定(O)**。
-12. 回到原則視窗按 **套用(A)** → **確定**，確認狀態欄顯示為 **已啟用**。你也可以再按一次 **顯示…**，確認 `explorer.exe` 已保存在清單中。
+12. 回到原則視窗按 **套用(A)** → **確定**，確認狀態欄顯示為 **已啟用**。若要複查，在清單再點兩下這個原則，按 **顯示…** 確認有 `explorer.exe`。
 
 ![使用者設定 → 系統管理範本 → 系統 → 登入清單（3 個設定）](/img/logon-08-user-logon-list.png)
 
-![「在使用者登入時執行這些程式」：選已啟用(E)，再按顯示…](/img/logon-09-run-programs-enabled.png)
+![「當使用者登入時執行這些程式」：選已啟用(E)，再按顯示…](/img/logon-09-run-programs-enabled.png)
 
 ![「顯示內容」清單中已儲存 explorer.exe](/img/logon-10-run-programs-show.png)
 
 ::: warning 主視窗清單方塊的顯示差異
-實測時在 Host-01 遠端主控台操作，原則視窗左下角的「在登入時執行的項目」方塊沒有重繪，看起來是空白的。別擔心，只要再按 **顯示…** 確認 `explorer.exe` 仍在清單中即可；套用後執行 `gpupdate` 也會正常將值寫入使用者原則登錄檔（見步驟 5）。請以原則狀態（已啟用）與登錄值為準。
+實測時在 Host-01 遠端主控台操作，原則視窗左下角的「在登入時執行的項目」方塊沒有重繪，看起來是空白的。請再按 **顯示…** 確認 `explorer.exe` 仍在清單中即可；套用後執行 `gpupdate` 也會正常將值寫入使用者原則登錄檔（見步驟 5）。請以原則狀態（已啟用）與登錄值為準。
 :::
 
 ::: warning 只選一種自動啟動方式
-題目要求「登入後自動啟動檔案總管」。透過 GPO 的「在使用者登入時執行這些程式」就能一次套用到所有網域使用者；請勿另外在啟動資料夾放捷徑或新增登錄 `Run` 值，以免登入時重複開啟兩個檔案總管視窗。
+題目要求「登入後自動啟動檔案總管」。透過 GPO 的「當使用者登入時執行這些程式」就能一次套用到所有網域使用者；請勿另外在啟動資料夾放捷徑或新增登錄 `Run` 值，以免登入時重複開啟兩個檔案總管視窗。
 :::
 
 ## 步驟 4：設定 Edge 預設首頁（GPP 登錄）
+
+試題寫的是「網域內瀏覽器的預設首頁」。本指南設定已加入網域的 WK-01、NB-01 的 Edge；Fedora-01 沒有加入網域，不受這項原則影響。若評審要求 Fedora-01 也要設定，可在 Firefox 的 **Settings → Home** 自訂首頁（未實測）。
 
 Windows Server 2022 內建的 **系統管理範本** 不包含 Microsoft Edge 節點（電腦設定與使用者設定的範本根清單都只有 `[開始] 功能表和工作列`、Windows 元件、印表機、伺服器等類別），而考場又沒有網際網路可下載 Edge ADMX。因此我們改用「電腦設定 → 喜好設定 → Windows 設定 → 登錄」，直接寫入 Edge 的群組原則機碼。
 
@@ -76,9 +84,9 @@ Windows Server 2022 內建的 **系統管理範本** 不包含 Microsoft Edge �
 
 13. 在左側展開 **電腦設定 → 喜好設定 → Windows 設定**，點選 **登錄**。
 14. 在右側空白處按右鍵 → 點選 **新增(N)** → **登錄項目(R)…**。
-15. 在「新增登錄內容」視窗中，確認 **動作(T)** 為 **更新**、**Hive(H)** 為 `HKEY_LOCAL_MACHINE`，依下表填入 5 筆資料並按 **確定**；每新增一筆，都重新在右側空白處按右鍵操作。
+15. 在「新登錄內容」視窗中，確認 **動作(T)** 為 **更新**、**Hive(H)** 為 `HKEY_LOCAL_MACHINE`，依下表填入 5 筆資料並按 **確定**；每新增一筆，都重新在右側空白處按右鍵操作。
 
-![電腦設定 → 喜好設定 → Windows 設定：雙擊「登錄」](/img/logon-11-prefs-registry.png)
+![電腦設定 → 喜好設定 → Windows 設定：連按兩下「登錄」](/img/logon-11-prefs-registry.png)
 
 ![登錄清單一開始沒有項目；右側空白處右鍵 → 新增(N) → 登錄項目](/img/logon-13-reg-new-menu.png)
 
@@ -167,11 +175,11 @@ WK-01 加入 `tyai.com.tw` 後，以網域帳號 `TYAI\IT01`／`IT2026@` 首次�
 - **自動啟動檔案總管**：進入桌面後，**File Explorer** 自動開啟並停在 Quick access（`wk-22-explorer-auto.png`）。
 - **Edge 首頁**：完成 Edge 首次啟動歡迎頁後，自動載入 `https://www.tyai.com.tw`，顯示藍色 H3 頁面且無憑證警告（`wk-23-edge-homepage.png`）。
 
-上述三項原則在 WK-01 上皆已確認生效；NB-01（VirtualBox 代替）已實測加入網域後登入會自動開啟檔案總管與 Edge 首頁 `https://www.tyai.com.tw`（見 [NB 章](/guide/notebook) 第 2、5 節），初次登入動畫未另行截圖確認。
+上述三項原則在 WK-01 上皆已確認生效；NB-01（VirtualBox 代替）已實測加入網域後登入會自動開啟檔案總管與 Edge 首頁 `https://www.tyai.com.tw`（見 [NB 章](/guide/notebook) 第 2、5 節）；2027-01-01 另以首次登入 NB-01 的 `TYAI\IT07` 確認登入畫面為靜態 `Welcome`／`Preparing Windows`，未出現全螢幕初次登入動畫或隱私權設定頁。
 :::
 
 ::: details 指令做法（選用）：設定 GPO 登錄值（未實測）
-以下 PowerShell 為上述圖形介面的等效寫法，115 本輪全程採 GUI 操作，指令未實際執行；「在使用者登入時執行這些程式」仍建議依步驟 3 以 GUI 設定。
+以下 PowerShell 為上述圖形介面的等效寫法，115 本輪全程採 GUI 操作，指令未實際執行。這些指令**不包含**登入自動啟動檔案總管，仍須完成步驟 3。
 
 ```powershell
 Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" -ValueName EnableFirstLogonAnimation -Type DWord -Value 0
@@ -201,17 +209,17 @@ Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\SOFTWARE\Policies\M
 ## 驗證清單
 
 - [x] Default Domain Policy 的「顯示首次登入動畫」狀態為「已停用」（115 Host-01 已確認）
-- [x] Default Domain Policy 的「在使用者登入時執行這些程式」狀態為「已啟用」，項目 `explorer.exe`（115 Host-01 已確認）
+- [x] Default Domain Policy 的「當使用者登入時執行這些程式」狀態為「已啟用」，項目 `explorer.exe`（115 Host-01 已確認）
 - [x] Edge 五個原則值已寫入 Default Domain Policy 並套用到 Host-01 登錄檔（115 Host-01 已確認）
 - [x] `gpupdate /force` 電腦與使用者原則皆更新成功；`gpresult /r` 顯示 Default Domain Policy 已套用（115 Host-01 已確認）
 - [x] WK-01 登入時沒有全螢幕初次登入動畫（115 實測，見 [WK 章](/guide/wk)）
 - [x] WK-01 登入後自動開啟檔案總管（115 實測）
-- [x] NB-01 登入後自動開啟檔案總管（115 實測；初次登入無動畫未另行確認）
+- [x] NB-01 登入後自動開啟檔案總管（115 實測；2027-01-01 首次登入 `TYAI\IT07` 確認無初次登入動畫）
 - [x] WK-01 Edge 首次啟動設定完成後自動開啟首頁 `https://www.tyai.com.tw`（115 實測，見 [WK 章](/guide/wk)）
 - [ ] 所有網域設備重新開機後仍套用同一 GPO（未實測）
 
 ## 實測紀錄
 
-- **2026-12-23（Host-01）**：全程以 GUI 在 `gpmc.msc` 編輯 Default Domain Policy，完成電腦設定「顯示首次登入動畫」= 已停用、使用者設定「在使用者登入時執行這些程式」= 已啟用（`explorer.exe`），以及 GPP 登錄的 Edge 五個值。
+- **2026-12-23（Host-01）**：全程以 GUI 在 `gpmc.msc` 編輯 Default Domain Policy，完成電腦設定「顯示首次登入動畫」= 已停用、使用者設定「當使用者登入時執行這些程式」= 已啟用（`explorer.exe`），以及 GPP 登錄的 Edge 五個值。
 - **本機核對**：以 PowerShell 執行 `gpupdate /force`、`gpresult /r`、`gpresult /r /scope computer` 與三行 `reg query` 檢查，並於 `regedit` 逐層確認 Edge 與 RestoreOnStartupURLs 機碼值（對應截圖 `logon-01` 至 `logon-25`）。
-- **未實測與用戶端狀態**：未操作 `rsop.msc`，Host-01 本機未重新登入；WK-01 已加入網域並以 `TYAI\IT01` 首次登入實測，確認無初次登入動畫、登入自動開啟檔案總管且 Edge 首頁載入 `https://www.tyai.com.tw`；NB-01（VirtualBox 代替）也已於 2026-12-25 實測登入後自動開啟檔案總管（`nb-14`）與 Edge 首頁 `https://www.tyai.com.tw`（`nb-41`），初次登入動畫未另行截圖確認。
+- **未實測與用戶端狀態**：未操作 `rsop.msc`，Host-01 本機未重新登入；WK-01 已加入網域並以 `TYAI\IT01` 首次登入實測，確認無初次登入動畫、登入自動開啟檔案總管且 Edge 首頁載入 `https://www.tyai.com.tw`；NB-01（VirtualBox 代替）也已於 2026-12-25 實測登入後自動開啟檔案總管（`nb-14`）與 Edge 首頁 `https://www.tyai.com.tw`（`nb-41`）；2027-01-01 以首次登入 NB-01 的 `TYAI\IT07` 確認登入畫面為靜態 `Welcome`／`Preparing Windows`，未出現全螢幕初次登入動畫或隱私權設定頁。

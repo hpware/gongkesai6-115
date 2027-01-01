@@ -6,7 +6,8 @@
 :root {
   --vp-c-brand-1: #0f766e;
   --vp-c-brand-2: #0d9488;
-  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-3: #0f766e;
+  --vp-button-brand-hover-bg: #115e59;
   --vp-c-brand-soft: rgba(13, 148, 136, 0.14);
 
   --vp-c-bg: #fbfcfc;
@@ -14,17 +15,17 @@
   --vp-c-bg-soft: #eef4f3;
 
   --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #0f766e 20%, #0ea5a3 80%);
+  --vp-home-hero-name-background: linear-gradient(120deg, #115e59, #0f766e);
 
-  --vp-code-block-bg: #0d2b2a;
+  --vp-code-block-bg: var(--vp-c-bg-alt);
 
-  --guide-radius: 14px;
 }
 
 .dark {
   --vp-c-brand-1: #2dd4bf;
   --vp-c-brand-2: #14b8a6;
-  --vp-c-brand-3: #0d9488;
+  --vp-c-brand-3: #0f766e;
+  --vp-button-brand-hover-bg: #116960;
   --vp-c-brand-soft: rgba(45, 212, 191, 0.16);
 
   --vp-c-bg: #0c1615;
@@ -41,7 +42,7 @@
 .vp-doc h2,
 .vp-doc h3 {
   letter-spacing: 0.01em;
-  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .vp-doc h1 {
@@ -66,7 +67,6 @@
 }
 
 .vp-doc th {
-  background: var(--vp-c-bg-alt);
   white-space: nowrap;
 }
 
@@ -76,35 +76,59 @@
 }
 
 /* 首頁 */
-.VPHero .name {
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.VPHome .VPHero {
+  margin-top: 0;
+  padding-block: 1rem 2.5rem;
 }
 
-.VPHero .text {
-  max-width: 40rem;
-  font-weight: 600;
+.VPHero .main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 12px;
+  min-width: 0;
 }
 
-.VPHero .tagline {
-  max-width: 40rem;
-  line-height: 1.7;
+.VPHero .main > :is(.heading, .tagline) {
+  flex-basis: 100%;
+  max-width: none;
 }
 
-.VPFeature {
-  border-radius: var(--guide-radius);
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-alt);
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.VPFeature:hover {
-  border-color: var(--vp-c-brand-2);
-  transform: translateY(-2px);
-}
-
-.VPFeature .title {
+.VPHero .heading .name {
+  font-size: 1.125rem;
+  line-height: 1.6;
   font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.VPHero .heading .text {
+  max-width: none;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.3;
+  margin-top: .4rem;
+  text-wrap: balance;
+}
+
+.VPHero .main .tagline {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  max-width: 58rem;
+}
+
+.VPFeatures .VPFeature {
+  border-top: 3px solid var(--vp-c-brand-1);
+}
+
+.VPFeature .box .title {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+.VPFeature .box .details {
+  font-size: .9375rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
 }
 
 /* 首頁的自訂區塊 */
@@ -135,17 +159,6 @@
   font-size: 0.9rem;
   line-height: 1.65;
   color: var(--vp-c-text-2);
-}
-
-.pill {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  margin-right: 0.35rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
 }
 
 /* 側邊欄：分組標題 */
@@ -188,39 +201,133 @@
   display: none !important;
 }
 
-/* 首頁的 AI 生成聲明對齊內容寬度 */
+/* 首頁聲明與標題使用相同的左右邊界 */
 .ai-notice-home {
+  box-sizing: content-box;
   max-width: 1152px;
   margin: 1.2rem auto 0;
-  padding: 0 24px;
+  padding-inline: 24px;
 }
 
-/* 首頁三顆按鈕排成一列（放不下時自動換行） */
-.VPHero .main {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
-  column-gap: 12px;
+@media (min-width: 640px) {
+  .ai-notice-home { padding-inline: 48px; }
 }
 
-/* 以兩個整列寬的換行元素，讓標題、說明、按鈕各自成列（標題與說明有自己的 max-width） */
-.VPHero .main::before,
-.VPHero .main::after {
-  content: '';
-  flex: 0 0 100%;
-  order: 1;
+@media (min-width: 960px) {
+  .ai-notice-home { padding-inline: 64px; }
 }
 
-.VPHero .main::after {
-  order: 3;
+.vp-doc {
+  overflow-wrap: anywhere;
 }
 
-.VPHero .main > .tagline {
-  order: 2;
+.vp-doc h1 {
+  line-height: 1.35;
 }
 
-.VPHero .main > .actions,
-.VPHero .main > .ai-prompt {
-  order: 4;
+.vp-doc h2 {
+  line-height: 1.45;
+}
+
+.vp-doc ol > li {
+  padding-left: .3rem;
+}
+
+.vp-doc ol > li + li {
+  margin-top: .75rem;
+}
+
+.vp-doc ol > li::marker {
+  font-weight: 700;
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc :not(pre) > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc div[class*="language-"] {
+  border: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc div[class*="language-"] pre code {
+  padding-right: 4rem;
+  white-space: pre;
+}
+
+.vp-doc :is(td, th) {
+  vertical-align: top;
+  font-size: inherit;
+  line-height: 1.65;
+  overflow-wrap: normal;
+}
+
+.vp-doc td {
+  min-width: 6em;
+}
+
+.vp-doc td:last-child {
+  min-width: 10em;
+}
+
+.vp-doc td code {
+  overflow-wrap: normal;
+}
+
+.vp-doc th {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.vp-doc .custom-block {
+  font-size: .9375rem;
+  border-left: 3px solid var(--vp-c-border);
+}
+
+.vp-doc .custom-block.tip { border-left-color: var(--vp-c-tip-1); }
+.vp-doc .custom-block.warning { border-left-color: var(--vp-c-warning-1); }
+.vp-doc .custom-block.danger { border-left-color: var(--vp-c-danger-1); }
+
+.vp-doc .custom-block.details summary {
+  line-height: 1.65;
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc img:has(+ .screenshot-caption) {
+  margin-bottom: .5rem;
+}
+
+.screenshot-caption {
+  display: block;
+  text-align: center;
+  text-wrap: pretty;
+  font-size: .875rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+  margin-bottom: 1.75rem;
+}
+
+.VPSidebarItem.level-1.is-active > .item > .link {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  background: var(--vp-c-brand-soft);
+  border-radius: 5px;
+}
+
+.VPDocAsideOutline .outline-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  padding-block: 5px;
+}
+
+.VPDocAsideOutline .outline-link.active {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+#app :is(a, button, summary, input, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }

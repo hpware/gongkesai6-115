@@ -7,13 +7,19 @@
 :::
 
 ::: tip 本章操作方式
-115 版全程採用 **Windows 圖形介面**：電腦改名透過「系統內容」、磁碟標籤與 D: 代號透過「磁碟管理」、網卡命名與 IP 透過「網路連線」的 IPv4 內容視窗、Host-Only 位址透過 VirtualBox「網路管理員」，路由則透過伺服器管理員的「新增角色及功能」與「路由及遠端存取」完成。
+115 版全程使用 **Windows 圖形介面**。依設定項目開啟對應工具：
+
+- 電腦名稱 →「系統內容」
+- 磁碟標籤與 D: 代號 →「磁碟管理」
+- 網卡名稱與 IP →「網路連線」的 IPv4 內容視窗
+- Host-Only 位址 → VirtualBox「網路管理員」
+- 路由 → 伺服器管理員的「新增角色及功能」與「路由及遠端存取」
 :::
 
 ## 步驟 1：用「系統內容」把電腦改名為 Host-01
 
 ::: danger 先改名再升級網域控制站
-務必在升級 AD DS 之前完成主機改名。如果升級後才改名，必須使用 `netdom` 並調整 DNS／SPN，風險極高。
+**務必先改主機名稱，再升級 AD DS**。如果升級後才改名，必須使用 `netdom` 並調整 DNS／SPN，風險極高。
 :::
 
 1. 對開始按鈕按右鍵 → **執行(R)**。
@@ -29,20 +35,20 @@
 
 ## 步驟 2：用「磁碟管理」格式化 D: 並設定標籤
 
-上一章的安裝程式共建立了四個分割：「系統保留 100 MB」、「主要 99.9 GB（C:）」、「修復分割 863 MB」與「主要 412 GB（D:）」。其中 412 GB 分割雖然已分配代號 D:，但檔案系統仍為 RAW（未格式化），C: 的標籤也還不是 `System`。
+上一章的安裝程式在本實驗機共建立了四個分割（UEFI 機器的系統分割種類和數量會不同）：「系統保留 100 MB」、「主要 99.9 GB（C:）」、「修復分割 863 MB」與「主要 412 GB（D:）」。其中 412 GB 分割雖然已分配代號 D:，但檔案系統仍為 RAW（未格式化），C: 的標籤也還不是 `System`。
 
 ::: warning 試題要求：C: 100 GB 標籤 System、其餘全部 D: 標籤 VMachine
-標籤的大小寫必須一致：`System` 與 `VMachine`（V、M 皆大寫）。本節直接使用圖形介面完成，不需要 `diskpart`。
+標籤須符合指定的大小寫：`System` 與 `VMachine`（V、M 皆大寫）。本節直接使用圖形介面完成，不需要 `diskpart`。
 :::
 
 1. 對開始按鈕按右鍵 → **磁碟管理(K)**。
-2. 確認「磁碟 0」包含四個分割：系統保留 100 MB、C: 99.06 GB（NTFS）、修復分割 863 MB、D: 412.00 GB（RAW）。
+2. 在「磁碟 0」找到 C:（約 100 GB、NTFS）和 D:（其餘空間、RAW，本實驗機為 412.00 GB）。系統保留、EFI、修復等小分割不用處理。
 3. 格式化 D:：對 **D:（412 GB RAW）** 按右鍵 → **格式化(F)…**。將 **磁碟區標籤(V)** 預設的「新磁碟區」改為 `VMachine`，檔案系統選 **NTFS**，勾選 **執行快速格式化(P)** 後按 **確定**；跳出格式化警告時再按 **確定**。
 4. 修改 C: 標籤：對 **系統 (C:)** 按右鍵 → **內容(P)**，在 **一般** 分頁的 **磁碟機標籤** 輸入 `System` → 按 **確定**。
 5. 回到「磁碟管理」畫面，確認清單已顯示 `System (C:)` 與 `VMachine (D:)`，且兩者皆為 NTFS、狀態良好。
 
 ::: tip 115 實測注意事項
-115 實測結果（2026-12-22）：於全新 GUI 安裝的 Host-01 實際操作時，因為安裝程式已建立 MBR 分割，開啟「磁碟管理」並沒有跳出初始化提示。如果你的環境有出現「初始化磁碟」提示，請選 **MBR（主開機記錄）** 後按確定。另外，Windows 是以 GiB 換算顯示容量，看到 99.9 GB 與 412 GB 屬於正常現象。
+115 實測結果（2026-12-22）：於全新 GUI 安裝的 Host-01 實際操作時，因為安裝程式已建立 MBR 分割，開啟「磁碟管理」並沒有跳出初始化提示。如果出現「初始化磁碟」提示，代表接了另一顆全新磁碟，請先確認那不是你要用的系統碟，不需要用到就按 **取消**。另外，Windows 是以 GiB 換算顯示容量，看到 99.9 GB 與 412 GB 屬於正常現象。
 :::
 
 ![磁碟管理：分割 3（約 412 GB）指派 D:、格式化並標籤 VMachine；C: 標籤改 System](/img/system-basics-03-diskmgmt.png)
@@ -53,19 +59,23 @@
 
 ## 步驟 3：設定 VirtualBox Host-Only 網卡（LAN）
 
-競賽實體機具備兩張實體網卡（LAN 與 WAN）；本實驗機（Proxmox 虛擬機）只有一張實體網卡，因此改由 VirtualBox 的 Host-Only 虛擬網卡充當 LAN。Host-Only 網卡預設位址為 `192.168.56.1` 且常會啟用內建 DHCP，必須先改成 `172.16.1.254/24` 並停用 DHCP。
+LAN 側只有 Host-01 和虛擬機 WK-01，所以本指南用 VirtualBox 的 Host-Only 虛擬網卡當 LAN，實體網卡當 WAN。Host-Only 網卡預設位址為 `192.168.56.1` 且常會啟用內建 DHCP，必須先改成 `172.16.1.254/24` 並停用 DHCP。
 
 ::: danger 先安裝 VirtualBox 才有 Host-Only 網卡
-Host-Only 網卡與「網路管理員」須安裝 VirtualBox 後才會出現。請先前往 [VirtualBox 建置虛擬機](/guide/virtualbox) 步驟 1 安裝 VirtualBox（本實驗機使用安裝光碟內的 `E:\VBoxWin.exe` 與 `VC_redist.x64.exe`），完成後再回來操作本節。實體競賽機兩張都是實體網卡，不需要設定 Host-Only。
+Host-Only 網卡與「網路管理員」須安裝 VirtualBox 後才會出現。請先前往 [VirtualBox 建置虛擬機](/guide/virtualbox) 步驟 1 安裝 VirtualBox（本實驗機使用安裝光碟內的 `E:\VBoxWin.exe` 與 `VC_redist.x64.exe`），完成後再回來操作本節。
 :::
 
-1. 開啟 **Oracle VirtualBox 管理員**。
+1. 開啟 **Oracle VirtualBox 管理員**（首次開啟若出現「請選擇體驗模式」，請選 **專家模式**；基本模式會隱藏 檔案 → 工具 下的「網路(N)…」）。
 2. 點選上方選單 **檔案(F)** → **工具(T)** → **網路(N)…**（快速鍵 Ctrl+H；VirtualBox 7.2.22 的「網路管理員」位於此處），切換至 **「僅限主機」網路** 分頁。
-3. 選取 `VirtualBox Host-Only Ethernet Adapter`，在下方的 **介面卡(A)** 分頁選擇 **手動組態介面卡(M)**，將 **IPv4 位址(I)** 設為 `172.16.1.254`、**IPv4 網路遮罩(M)** 設為 `255.255.255.0`，再按 **套用**。
+3. 按兩下 `VirtualBox Host-Only Ethernet Adapter`，在下方的 **介面卡(A)** 分頁選擇 **手動組態介面卡(M)**，將 **IPv4 位址(I)** 設為 `172.16.1.254`、**IPv4 網路遮罩(M)** 設為 `255.255.255.0`，再按 **套用**。
 4. 切換至 **DHCP 伺服器(D)** 分頁，取消勾選 **啟用伺服器(E)**（7.2.22 全新安裝預設為啟用），按 **套用**。
-5. 回到 Windows 桌面，對開始按鈕按右鍵 → **網路連線(W)**。
+5. 回到 Windows 桌面，對開始按鈕按右鍵 → **網路連線(W)**（若開啟「設定」的網路頁，請點選下方的 **變更介面卡選項**）。
 6. 找到 `VirtualBox Host-Only Ethernet Adapter`，按右鍵 → **重新命名(M)**，輸入 `LAN` 後按 Enter。
 7. 找到另一張實體網卡（本實驗機描述為 `Intel(R) 82574L Gigabit Network Connection`，名稱可能為「乙太網路」），按右鍵 → **重新命名(M)**，輸入 `WAN` 後按 Enter。
+
+::: info 考場要求 LAN 使用第二張實體網卡時
+試題沒有指定 LAN 要用實體網卡或虛擬網卡。若現場規定使用實體網卡，請略過步驟 1–6 的 Host-Only 設定，直接把該網卡改名為 `LAN`，在步驟 4 設定 `172.16.1.254/24`，並把 WK-01 的網路改為橋接到這張網卡。實體網卡沒有接線時會顯示「網路電纜已拔除」，IP 不會生效，DHCP 也無法發放。本指南未實測這種接法。
+:::
 
 ![VirtualBox 網路視窗的僅限主機網路：IPv4 172.16.1.254/24、DHCP 伺服器停用](/img/system-basics-06-vbox-network.png)
 
@@ -104,14 +114,18 @@ Host-01 本身就是 `172.16.1.0/24` 與 `139.223.1.0/24` 之間的閘道，兩�
 
 WK-01 位於 LAN（`172.16.1.0/24`），Fedora-01 與 NB-01 位於 WAN（`139.223.1.0/24`）。Host-01 兩張網卡預設不會互相轉送封包，但 WK-01 需要連到 `https://internal.tyai.com.tw`（139.223.1.100），NB-01 也需要連到 `https://www.tyai.com.tw`（172.16.1.254），因此必須開啟 Host-01 的 IPv4 路由。
 
+::: info 圖 2 與附表 A 的差異
+試題圖 2 把 Fedora-xx 和 WK-xx 畫在 Host-xx 下方的同一台交換器，但附表 A 給 Fedora-xx 的 IP 是 `139.223.xx.100/24`，屬於 WAN 網段。圖 2 是邏輯示意圖，本指南依附表 A 的 IP 把 Fedora-01 橋接到 WAN。若現場對接法有疑問，請在評分前向評審確認。
+:::
+
 ### 5.1 新增「遠端存取」的「路由」角色服務
 
 1. 開啟 **伺服器管理員**（開始 → 伺服器管理員）。
 2. 點選 **管理(M)** → **新增角色及功能(A)**（或點儀表板第 2 項「新增角色及功能」）。
 3. 「安裝類型」選 **角色型或功能型安裝** → 下一步。
 4. 「伺服器選擇」確認選取 `Host-01` → 下一步。
-5. 「伺服器角色」勾選 **遠端存取**，跳出提示時按 **新增功能**；同時一併勾選其餘角色（AD DS、DNS、DHCP、Web Server IIS，下一章 AD DS 會用到）。
-6. 在「遠端存取」的「角色服務」頁，只勾選 **路由**（清單中的「路由」／Routing，不要勾 DirectAccess/VPN 等無關項目）→ 下一步 → 安裝。
+5. 「伺服器角色」勾選 **遠端存取**，同時一併勾選其餘角色（AD DS、DNS、DHCP、Web Server IIS，下一章 AD DS 會用到）；每當跳出「新增…所需的功能」提示時按 **新增功能**。
+6. 在「遠端存取」的「角色服務」頁，只勾選 **路由**（清單中的「路由」／Routing，不要勾選 DirectAccess/VPN 等無關項目）；若跳出「新增 路由 所需的功能」提示，按 **新增功能**。接著在各角色的說明頁與 IIS 角色服務頁維持預設按 **下一步**，到確認頁按 **安裝**。
 7. 安裝完成後按 **關閉**。
 
 ![伺服器角色：勾選 Active Directory 網域服務、DHCP 伺服器、DNS 伺服器、Web Server (IIS)、遠端存取](/img/ad-ds-04-role-select.png)
@@ -146,7 +160,7 @@ hostname
 ```
 
 ```powershell
-ipconfig | Select-String "IPv4","預設閘道","DNS"
+ipconfig /all | Select-String "IPv4","預設閘道","DNS"
 ```
 
 ```powershell
@@ -156,14 +170,24 @@ Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, Forwarding
 預期結果：主機名稱為 `Host-01`；`LAN` 為 172.16.1.254/24、`WAN` 為 139.223.1.1/24，兩者預設閘道皆空白、DNS 為 127.0.0.1；`Forwarding` 皆顯示 `Enabled`。
 
 ::: details 指令做法（選用）：PowerShell
-若不方便使用圖形介面，可改用以下等效指令（115 實驗室初次建置已驗證可行，後續改以 GUI 重做；兩種做法效果相同）：
+若不方便使用圖形介面，可改用以下指令（115 初次建置時驗證可行，後續改以 GUI 重做；`Format-Volume` 那一條未實測）。第一條執行後請先重新開機，再用系統管理員 PowerShell 繼續；Host-Only 網卡要先安裝 VirtualBox 才有：
 
 ```powershell
 Rename-Computer -NewName "Host-01" -Force
 ```
 
 ```powershell
+Restart-Computer
+```
+
+```powershell
 Set-Volume -DriveLetter C -NewFileSystemLabel "System"
+```
+
+格式化 D: 會清空該磁碟區，先確認 D: 是剛建立的空分割：
+
+```powershell
+Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "VMachine"
 ```
 
 ```powershell
@@ -185,6 +209,8 @@ $lan = @(& $vbm list hostonlyifs | Select-String '^Name:')[0].Line.Trim().Substr
 ```powershell
 Get-NetAdapter | Where-Object InterfaceDescription -like '*Host-Only*' | Rename-NetAdapter -NewName "LAN"
 ```
+
+WAN 的篩選字串 `82574L` 是本實驗機的網卡型號。先用 `Get-NetAdapter` 查看自己的網卡型號，再替換：
 
 ```powershell
 Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' | Rename-NetAdapter -NewName "WAN"

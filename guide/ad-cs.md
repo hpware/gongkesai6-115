@@ -1,13 +1,18 @@
 # 企業根 CA 與憑證（第 6 項，10 分）
 
 ::: info 本章對應
-第 6 項：建置 CA 並核發網頁憑證，讓網頁伺服器能以 HTTPS 正常連線，且所有加入 `tyai.com.tw` 網域的電腦都會自動信任這個根憑證授權單位。CA 須同時提供**網頁伺服器**（IIS `www`、Fedora `internal`）與**遠端服務**（Fedora 遠端桌面 TLS）憑證。
+第 6 項：建置 CA 並核發網頁憑證，讓網頁伺服器能以 HTTPS 正常連線。所有加入 `tyai.com.tw` 網域的電腦都會自動信任這個根憑證授權單位。CA 須同時提供**網頁伺服器**（IIS `www`、Fedora `internal`）與**遠端服務**（Fedora 遠端桌面 TLS）憑證。
 :::
 
 ::: tip 本章操作方式
-115 版先透過 **伺服器管理員「新增角色及功能」** 安裝 AD CS，再點選上方旗幟圖示的 **「設定目的伺服器上的 Active Directory 憑證服務」** 精靈建置企業根 CA `TYAI-Root-CA`。接著在 **憑證範本主控台** 建立遠端服務範本 `RemoteService` 並於 CA 啟用，透過 `certlm.msc` 將根 CA 匯出至 `C:\certs\ca.cer`，最後於 **Default Domain Policy** 匯入根 CA，讓所有網域電腦自動信任。
+115 版的操作順序如下：
 
-實測進度：本章步驟 1–4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證在 IIS 與 Fedora 章申請，也已實測（含 Fedora 遠端桌面 TLS 憑證，2026-12-25 已由 NB-01 遠端桌面連線驗證）。
+1. 透過 **伺服器管理員「新增角色及功能」** 安裝 AD CS，再點選上方旗幟圖示的 **「設定目的伺服器上的 Active Directory 憑證服務」** 精靈建置企業根 CA `TYAI-Root-CA`。
+2. （選用）在 **憑證範本主控台** 建立遠端服務範本 `RemoteService` 並在 CA 啟用。
+3. 透過 `certlm.msc` 將根 CA 匯出至 `C:\certs\ca.cer`。
+4. 在 **Default Domain Policy** 匯入根 CA，讓所有網域電腦自動信任。
+
+實測範圍：本章步驟 1–4 與步驟 6 為 115 GUI 實測；步驟 5 的憑證在 IIS 與 Fedora 章申請，也已實測（含 Fedora 遠端桌面 TLS 憑證，2026-12-25 已由 NB-01 遠端桌面連線驗證）。
 :::
 
 ## 前提
@@ -23,7 +28,7 @@
 4. 「功能」頁與「AD CS」說明頁皆直接按下一步。
 5. 「角色服務」頁勾選以下兩項：
    - **憑證授權單位**（CA 本體）
-   - **憑證授權單位網頁註冊**（`/certsrv`，選配）
+   - **憑證授權單位網頁註冊**（`/certsrv`，Fedora-01 申請憑證時會用到，請勿略過）
 
    勾選「憑證授權單位網頁註冊」會跳出「新增 憑證授權單位網頁註冊 所需的功能?」，按 **新增功能**。
 6. 按下一步 → 在「確認安裝選項」點選 **安裝(I)** → 安裝完成後按 **關閉**。
@@ -76,11 +81,11 @@ certutil -ping
 
 ![PowerShell 驗證：CertSvc Running、certutil -ping 成功](/img/ad-cs-12-verify.png)
 
-### 3.1 憑證範本：Web 伺服器與遠端服務（RemoteService）
+### 3.1 憑證範本：Web 伺服器（必要）與 RemoteService（選用）
 
 CA 的 **憑證範本** 資料夾預設已啟用 **Web 伺服器**（使用目的為 **伺服器驗證**），可直接簽發 IIS `www` 與 Fedora `internal` 的 HTTPS 憑證。
 
-不過 Windows Server 2022 zh-TW 未安裝 RDS 角色時，預設範本清單中沒有「遠端桌面」範本。因此請透過 **憑證範本主控台** 複製「Web 伺服器」，建立遠端服務範本 `RemoteService`（同樣具備伺服器驗證用途，供 Fedora GNOME 遠端桌面 TLS 使用）：
+不過 Windows Server 2022 zh-TW 未安裝 RDS 角色時，預設範本清單中沒有「遠端桌面」範本。本指南的 Fedora 遠端桌面直接使用 **Web 伺服器** 範本簽發的憑證，**時間不夠可以略過以下步驟，直接到步驟 4**。若想另外準備一個遠端服務專用範本，可在 **憑證範本主控台** 複製「Web 伺服器」建立 `RemoteService`：
 
 1. 開啟開始功能表 → 搜尋 `certtmpl.msc` → 按 Enter 開啟 **憑證範本主控台**。
 2. 在清單中對 **Web 伺服器** 按右鍵 → **複製範本(U)**。
@@ -176,14 +181,14 @@ certreq -accept C:\req.cer
 
 `-config` 的格式為 `<CA 主機>\<CA 名稱>`；如果不確定名稱，可查看 `certutil -ping` 的輸出或憑證授權單位主控台。
 
-實測結果：`certreq -submit` 會回傳 `RequestId: 3` 與「發行的憑證(已發行) 已發出」。
+成功時，`certreq -submit` 會回傳「發行的憑證(已發行) 已發出」。`RequestId` 由 CA 依序編號，每次不同。
 
 申請完成後，到 IIS 管理員點選伺服器節點 `HOST-01` →「伺服器憑證」，清單應有 `www.tyai.com.tw`、簽發者 `TYAI-Root-CA`。
 :::
 
 ## 步驟 6：讓網域電腦自動信任根 CA（Default Domain Policy）
 
-為了讓所有加入網域的電腦自動信任根 CA，必須在 `Default Domain Policy` 中明確匯入 `TYAI-Root-CA`（115 本輪實測檢查 `Get-GPOReport -Name "Default Domain Policy" -ReportType Xml | Select-String TYAI-Root-CA` 時預設無輸出，代表尚未包含根憑證）。匯入後，WK-01 與 NB-01 在下次登入或執行 `gpupdate /force` 後就會自動信任。
+企業根 CA 會經由 Active Directory 發佈根憑證，網域電腦通常會自動信任。本章再把 `TYAI-Root-CA` 匯入 `Default Domain Policy`，讓設定看得見，也方便向評審說明。匯入後，WK-01 與 NB-01 在下次登入或執行 `gpupdate /force` 後就會套用這項原則。
 
 1. 開啟開始功能表 → 搜尋 `gpmc.msc` → 按 Enter 開啟 **群組原則管理**。
 2. 依序展開 **樹系: tyai.com.tw** → **網域** → **tyai.com.tw**。
@@ -191,7 +196,7 @@ certreq -accept C:\req.cer
 4. 展開 **電腦設定 → 原則 → Windows 設定 → 安全性設定 → 公開金鑰原則**。
 5. 在右側對 **受信任的根憑證授權單位** 按右鍵 → **匯入(I)…**。
 6. 在憑證匯入精靈依序操作：存放位置選 **本機電腦(L)** → 下一步 → **檔案名稱(F)** 輸入 `C:\certs\ca.cer` → 下一步 → 憑證存放區維持 **受信任的根憑證授權單位** → 下一步 → **完成(F)** → 跳出「匯入執行成功」時按 **確定**。
-7. 確認「受信任的根憑證授權單位」中出現 **TYAI-Root-CA**（簽發者 `TYAI-Root-CA`、到期日 2031/12/22），且狀態列顯示存放區包含 1 個憑證。
+7. 確認「受信任的根憑證授權單位」中出現 **TYAI-Root-CA**（簽發者 `TYAI-Root-CA`、到期日為核發日 5 年後，你的日期會和截圖不同），且狀態列顯示存放區包含 1 個憑證。
 
 ![憑證匯入精靈完成頁：匯入 C:\certs\ca.cer 到受信任的根憑證授權單位](/img/ad-cs-14-gpo-import.png)
 

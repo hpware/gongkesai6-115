@@ -1,11 +1,13 @@
 # 使用者與群組（第 5 項，10 分）
 
 ::: info 本章對應
-第 5 項：建立附表 B 的所有使用者，資訊須與附表 B 完全一致。Host-xx 上包含 `IT01`–`IT50`（ITGroup，`IT2026@`）與 `Sales01`–`Sales100`（SalesGroup，`Sales2026@`）。
+第 5 項：依附表 B 建立所有使用者，逐一確認資料與表中完全一致。Host-xx 上包含 `IT01`–`IT50`（ITGroup，`IT2026@`）與 `Sales01`–`Sales100`（SalesGroup，`Sales2026@`）。
 :::
 
 ::: tip 本章操作方式
-OU 與群組使用 **Active Directory 使用者和電腦 (ADUC)** 圖形介面建立。帳號部分會先各手動建立一個 IT 與 Sales 帳號來示範完整視窗，其餘 148 個帳號再以一段**短 PowerShell 迴圈**批次建立（150 個帳號沒有合理的純 GUI 做法）。密碼複雜性原則則透過 **群組原則管理編輯器** 圖形介面關閉，全部步驟都有實際截圖。
+OU 與群組使用 **Active Directory 使用者和電腦 (ADUC)** 圖形介面建立。先手動建立 IT 與 Sales 帳號各一個，熟悉每個設定畫面。其餘 148 個帳號用 **PowerShell 迴圈**批次建立，省去逐一操作 150 次的時間。
+
+透過 **群組原則管理編輯器** 圖形介面關閉密碼複雜性原則。所有步驟都附有實際操作的截圖。
 :::
 
 ## 帳號總表
@@ -106,7 +108,7 @@ New-ADGroup -Name "SalesGroup" -GroupScope Global -GroupCategory Security -Path 
 
 ## 步驟 4：用 PowerShell 迴圈批次建立其餘 148 個帳號
 
-在 Host-01 以系統管理員開啟 **Windows PowerShell**（可按 `Win+R` 輸入 `powershell`，確認帳戶為 `Administrator`）。以下整段是一個指令區塊：其中 `2..50` 與 `2..100` 從 2 開始，會略過前面手動建立的 `IT01` 與 `Sales01`；`{0:D2}` 會把 1 補零成 `01`、100 則維持 `100`，不可省略（否則會變成 `IT2` 而非 `IT02`）。
+在 Host-01 對開始按鈕按右鍵 → **Windows PowerShell(系統管理員)**。以下整段是一個指令區塊：其中 `2..50` 與 `2..100` 從 2 開始，會略過前面手動建立的 `IT01` 與 `Sales01`；`{0:D2}` 會把 1 補零成 `01`、100 則維持 `100`，不可省略（否則會變成 `IT2` 而非 `IT02`）。
 
 ```powershell
 $L = @(@("IT", "ITGroup", "IT2026@", 50), @("Sales", "SalesGroup", "Sales2026@", 100))
@@ -125,7 +127,7 @@ foreach ($x in $L) {
 
 ## 步驟 5：在 ADUC 與一行指令驗證
 
-1. 回到 **Active Directory 使用者和電腦**，在右側清單按 `F5` 重新整理。
+1. 回到 **Active Directory 使用者和電腦**，在右側清單按 `F5` 重新整理（切換到其他 OU 後若清單尚未出現新帳號，再按一次 `F5`）。
 2. 點選 `OU=IT`：右側應可看到 `IT01`–`IT50` 與 `ITGroup`（ADUC 依字母排序，`ITGroup` 會排在 `IT50` 後方，可捲動檢視）。
 
 ![ADUC：OU=IT 底下的 IT01–IT50 帳號清單](/img/users-13-aduc-it.png)
@@ -205,21 +207,21 @@ Add-ADGroupMember ITGroup -Members IT20
 Sales20 做法相同，只需換成 `OU=Sales`、`Sales20@tyai.com.tw`、密碼 `Sales2026@` 與群組 `SalesGroup`。
 
 ::: warning 115 沒有 RemoveID.ps1
-114 年曾要求評分時執行 `RemoveID.ps1` 刪除單數學生帳號，但 115 試題與評分表**沒有這個要求**，請不要多建也不要刪除任何帳號。評分前 `IT01`–`IT50` 與 `Sales01`–`Sales100` 必須全部存在且保持啟用。
+114 年曾要求評分時執行 `RemoveID.ps1` 刪除單數學生帳號，但 115 試題與評分表**沒有這個要求**，請不要刪除任何附表 B 帳號。安裝 Fedora、Windows 11 時建立的本機帳號（本指南為 `labadmin`、`WKUSER`）不在附表 B 內，試題沒有要求刪除。評分前 `IT01`–`IT50` 與 `Sales01`–`Sales100` 必須全部存在且保持啟用。
 :::
 
 ## 步驟 6：Fedora 與 NB 的帳號
 
 | 裝置 | 做法 |
 | --- | --- |
-| Fedora-01 | `RD01`–`RD100`、`RDGroup`、`RD2026@`、shell `/bin/bash`，見 [Fedora 章](/guide/linux) 步驟 5（Linux 終端機迴圈） |
+| Fedora-01 | `RD01`–`RD100`、`RDGroup`、`RD2026@`、shell `/bin/bash`，見 [Fedora 章](/guide/linux) 第 3 節（3.2 終端機迴圈） |
 | NB-01 | 本機帳號 `NBuser`、`Skills2026@`，自動屬於內建本機 `Users` 群組，見 [NB 章](/guide/notebook) |
 
 ## 常見問題
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| 帳號變成 `IT1` | 未用 `{0:D2}` 補零 | 重新建立，或以 `Rename-ADObject` 更名 |
+| 帳號變成 `IT1` | 未用 `{0:D2}` 補零 | 刪除錯誤帳號後重新建立。`Rename-ADObject` 只改顯示名稱，不會改登入帳號 |
 | 建立到一半失敗 | 未先關閉密碼複雜性 | 回到步驟 1 關閉原則，再刪除並重建殘留帳號 |
 | 群組成員數不對 | 迴圈的 `Add-ADGroupMember` 未執行完成 | 重新執行或逐一加入群組 |
 | 密碼原則關閉失敗 | 修改到錯誤的 GPO | 確認修改的是 Default Domain Policy 的密碼原則，再執行 `gpupdate /force` |

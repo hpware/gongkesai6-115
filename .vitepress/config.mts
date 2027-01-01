@@ -27,13 +27,27 @@ export default defineConfig({
       }
     ]
   ],
+  markdown: {
+    config(md) {
+      // 只為獨立成段的截圖加上圖說，沿用原本的替代文字。
+      const renderImage = md.renderer.rules.image!
+      md.renderer.rules.image = (tokens, index, options, env, self) => {
+        const image = renderImage(tokens, index, options, env, self)
+        const alt = tokens[index].attrGet('alt')
+        if (tokens.length !== 1 || !alt) return image
+        return image + `<span class="screenshot-caption" aria-hidden="true">${md.utils.escapeHtml(alt)}</span>`
+      }
+    }
+  },
   themeConfig: {
+    skipToContentLabel: '跳至主要內容',
     logo: '/logo.svg',
     siteTitle: '電腦修護 第一站',
     outline: { level: [2, 3], label: '本頁目錄' },
     nav: [
       { text: '首頁', link: '/' },
-      { text: '開始閱讀', link: '/guide/install' }
+      { text: '開始閱讀', link: '/guide/install' },
+      { text: '自檢與時間分配', link: '/guide/final-check' }
     ],
     sidebar: [
       {
